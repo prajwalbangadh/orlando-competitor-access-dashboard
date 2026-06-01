@@ -645,7 +645,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
 
     .bar-row {
       display: grid;
-      grid-template-columns: 84px 1fr;
+      grid-template-columns: minmax(78px, auto) 1fr;
       align-items: center;
       gap: 8px;
       color: var(--muted);
@@ -670,6 +670,30 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
 
     .ours-bar {
       background: var(--teal);
+    }
+
+    .slot-mix {
+      min-width: 210px;
+    }
+
+    .slot-mix .bar-row span {
+      color: var(--ink);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .slot-mix-detail {
+      display: grid;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .slot-mix-detail h2 {
+      margin: 0;
+      font-size: 14px;
     }
 
     .delta {
@@ -1389,8 +1413,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
               <tr>
                 <th>Specialty</th>
                 <th>Coverage</th>
-                <th>AH Slots</th>
-                <th>OH Slots</th>
+                <th>AH vs OH Slots</th>
                 <th>AH 3rd Slot</th>
                 <th>OH 3rd Slot</th>
                 <th>Readout</th>
@@ -2206,6 +2229,10 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
           \${detailStat("AH 3rd slot", displaySlotDate(row.ah_third_slot))}
           \${detailStat("OH 3rd slot", displaySlotDate(row.oh_third_slot))}
         </div>
+        <div class="slot-mix-detail">
+          <h2>AH vs OH Slot Mix</h2>
+          \${slotMixBars(row)}
+        </div>
         <p class="muted">\${escapeHtml(row.readout)}</p>
         <div>
           <h2>AdventHealth examples</h2>
@@ -2958,8 +2985,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
           <div class="muted">\${escapeHtml(row.market)} | real online slot capture</div>
         </td>
         <td>\${badge(row.access_position)}</td>
-        <td><strong>\${escapeHtml(formatNumber(row.ah_slot_count))}</strong><div class="muted">\${escapeHtml(row.ah_provider_count)} providers</div></td>
-        <td><strong>\${escapeHtml(formatNumber(row.oh_slot_count))}</strong><div class="muted">\${escapeHtml(row.oh_provider_count)} providers</div></td>
+        <td>\${slotMixBars(row)}</td>
         <td>\${escapeHtml(displaySlotDate(row.ah_third_slot))}</td>
         <td>\${escapeHtml(displaySlotDate(row.oh_third_slot))}</td>
         <td>\${escapeHtml(row.readout)}</td>
@@ -2982,16 +3008,18 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       return \`<span class="badge \${escapeAttr(status)}">\${escapeHtml(statusLabels[status] || status)}</span>\`;
     }
 
-    function barPair(competitorDays, ourDays, maxDays) {
-      return \`<div class="bars">
-        \${barRow("Competitor", competitorDays, maxDays, "competitor-bar")}
-        \${barRow("Ours", ourDays, maxDays, "ours-bar")}
+    function slotMixBars(row) {
+      const maxSlots = Math.max(1, Number(row.ah_slot_count) || 0, Number(row.oh_slot_count) || 0);
+      return \`<div class="bars slot-mix" aria-label="AH \${escapeAttr(formatNumber(row.ah_slot_count))} slots, OH \${escapeAttr(formatNumber(row.oh_slot_count))} slots">
+        \${barRow("AH", row.ah_slot_count, maxSlots, "ours-bar")}
+        \${barRow("OH", row.oh_slot_count, maxSlots, "competitor-bar")}
       </div>\`;
     }
 
     function barRow(label, value, maxDays, className) {
-      const width = value == null ? 0 : Math.max(4, Math.round((value / maxDays) * 100));
-      return \`<div class="bar-row"><span>\${escapeHtml(label)} \${value ?? "n/a"}d</span><div class="bar-track"><div class="bar-fill \${className}" style="width:\${width}%"></div></div></div>\`;
+      const numericValue = Number(value) || 0;
+      const width = numericValue === 0 ? 0 : Math.max(4, Math.round((numericValue / maxDays) * 100));
+      return \`<div class="bar-row"><span>\${escapeHtml(label)} \${escapeHtml(formatNumber(numericValue))}</span><div class="bar-track"><div class="bar-fill \${className}" style="width:\${width}%"></div></div></div>\`;
     }
 
     function providersFor(specialty) {
