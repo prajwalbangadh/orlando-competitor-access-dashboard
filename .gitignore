@@ -1,0 +1,12 @@
+node_modules/
+.env
+.DS_Store
+
+# Generated scrape and analysis outputs can be large. The public hosted dashboard
+# is committed separately at docs/index.html.
+output/
+playwright scraped data/
+
+# Browser/test artifacts
+playwright-report/
+test-results/

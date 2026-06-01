@@ -1,0 +1,22 @@
+{
+  "name": "competitor-availability-prototype",
+  "version": "0.1.0",
+  "description": "Prototype for comparing competitor appointment availability by specialty.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "demo": "node src/index.js demo",
+    "ui": "node src/server.js",
+    "scrape:fixture": "node src/index.js scrape --fixture fixtures/orlando-health-search.html --competitor \"Orlando Health\"",
+    "scrape:live": "node src/index.js scrape --live --url \"https://www.orlandohealth.com/physician-finder\" --competitor \"Orlando Health\"",
+    "scrape:orlando-health": "node src/index.js scrape:orlando-health-api --max-pages 2 --page-size 25",
+    "scrape:public-scheduling": "node src/index.js scrape:public-scheduling --delay-ms 150",
+    "scrape:public-slots": "node src/index.js scrape:public-slots --delay-ms 150",
+    "scrape:hca-florida": "node src/index.js scrape:hca-florida --delay-ms 150",
+    "scrape:hca-specialties": "node src/index.js scrape:hca-specialties",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
