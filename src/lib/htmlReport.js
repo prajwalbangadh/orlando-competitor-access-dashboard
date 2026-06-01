@@ -295,6 +295,116 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       text-align: right;
     }
 
+    .stacked-track {
+      height: 12px;
+      border-radius: 999px;
+      background: #edf1f5;
+      overflow: hidden;
+    }
+
+    .stacked-stack {
+      height: 100%;
+      display: flex;
+      border-radius: inherit;
+      overflow: hidden;
+    }
+
+    .stacked-segment {
+      min-width: 3px;
+      height: 100%;
+    }
+
+    .segment-oh {
+      background: var(--brand);
+    }
+
+    .segment-hca {
+      background: var(--gold);
+    }
+
+    .segment-both {
+      background: var(--teal);
+    }
+
+    .mini-legend,
+    .heatmap-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 5px;
+      vertical-align: -1px;
+      background: var(--muted);
+    }
+
+    .legend-dot.ah {
+      background: var(--teal);
+    }
+
+    .legend-dot.oh {
+      background: var(--brand);
+    }
+
+    .legend-dot.hca {
+      background: var(--gold);
+    }
+
+    .source-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .source-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 12px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+
+    .source-card strong {
+      display: block;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .source-card small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .source-score {
+      width: 12px;
+      height: 42px;
+      border-radius: 999px;
+      background: linear-gradient(to top, var(--green) 0 72%, #e8edf3 72% 100%);
+    }
+
+    .source-score.medium {
+      background: linear-gradient(to top, var(--gold) 0 52%, #e8edf3 52% 100%);
+    }
+
+    .source-score.watch {
+      background: linear-gradient(to top, var(--muted) 0 34%, #e8edf3 34% 100%);
+    }
+
     .filter-chips {
       display: flex;
       flex-wrap: wrap;
@@ -696,6 +806,52 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       font-size: 14px;
     }
 
+    .access-visuals {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      background: var(--soft);
+    }
+
+    .slot-supply-chart {
+      display: grid;
+      gap: 8px;
+      padding: 14px;
+    }
+
+    .slot-supply-row {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: minmax(150px, 0.95fr) minmax(220px, 1.4fr) minmax(58px, auto);
+      gap: 12px;
+      align-items: center;
+      text-align: left;
+    }
+
+    .slot-supply-row:hover,
+    .slot-supply-row.selected {
+      background: #f2f7fb;
+      border-color: var(--focus);
+    }
+
+    .slot-supply-label strong {
+      display: block;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .slot-supply-total {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 760;
+      text-align: right;
+      white-space: nowrap;
+    }
+
     .delta {
       font-weight: 760;
       white-space: nowrap;
@@ -1048,6 +1204,117 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       color: var(--focus);
     }
 
+    .visual-panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .heatmap-scroll {
+      overflow: auto;
+      padding: 14px;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: minmax(160px, 1.35fr) repeat(var(--heatmap-cols), minmax(62px, 1fr));
+      gap: 5px;
+      min-width: 820px;
+      align-items: stretch;
+    }
+
+    .heatmap-corner,
+    .heatmap-zip,
+    .heatmap-specialty {
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 760;
+      text-transform: uppercase;
+    }
+
+    .heatmap-specialty {
+      color: var(--ink);
+      text-transform: none;
+      font-size: 12px;
+      line-height: 1.25;
+      overflow: hidden;
+    }
+
+    .heatmap-cell {
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #f8fafc;
+      padding: 5px;
+      display: grid;
+      gap: 4px;
+      justify-items: center;
+      align-content: center;
+    }
+
+    .heatmap-cell.empty {
+      background: #f8fafc;
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .heatmap-cell.competitor-oh {
+      border-color: rgba(23, 100, 186, 0.35);
+      background: #edf5ff;
+    }
+
+    .heatmap-cell.competitor-hca {
+      border-color: rgba(184, 117, 16, 0.35);
+      background: #fff6e7;
+    }
+
+    .heatmap-cell.competitor-both {
+      border-color: rgba(0, 137, 123, 0.35);
+      background: #e8f7f5;
+    }
+
+    .heatmap-cell.shared {
+      border-color: rgba(0, 137, 123, 0.65);
+      background: #eefaf5;
+      box-shadow: inset 0 0 0 2px rgba(0, 137, 123, 0.12);
+    }
+
+    .cell-dots {
+      display: flex;
+      gap: 3px;
+      min-height: 8px;
+      align-items: center;
+    }
+
+    .cell-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--muted);
+    }
+
+    .cell-dot.ah {
+      background: var(--teal);
+    }
+
+    .cell-dot.oh {
+      background: var(--brand);
+    }
+
+    .cell-dot.hca {
+      background: var(--gold);
+    }
+
+    .cell-count {
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 760;
+    }
+
     .market-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
@@ -1211,6 +1478,10 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         grid-template-columns: 1fr;
       }
 
+      .source-strip {
+        grid-template-columns: 1fr;
+      }
+
       .metrics {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
@@ -1242,6 +1513,14 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
 
       .market-grid {
         grid-template-columns: 1fr;
+      }
+
+      .slot-supply-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .slot-supply-total {
+        text-align: left;
       }
 
       .detail-panel {
@@ -1324,6 +1603,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         </div>
         <div class="filter-chips" id="active-filter-chips"></div>
       </div>
+      ${sourceConfidenceStrip()}
       <div class="exec-kpis">
         <button class="exec-card" type="button" data-exec-filter="priority" data-exec-value="high">
           <span>High-signal validation leads</span>
@@ -1358,16 +1638,21 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
           <div class="chart-bars" id="competitor-chart"></div>
         </article>
         <article class="chart-card">
-          <h3>Service Lines To Validate</h3>
-          <p class="muted">Specialties with the most competitor-only footprint rows.</p>
+          <h3>Service-Line Opportunity Mix</h3>
+          <p class="muted">Competitor-only ZIP-specialty rows split by OH-only, HCA-only, and both-system signals.</p>
           <div class="chart-bars" id="exec-specialty-chart"></div>
+          ${stackedLegend()}
         </article>
         <article class="chart-card">
-          <h3>ZIPs To Validate</h3>
-          <p class="muted">ZIPs with the most competitor-only footprint rows.</p>
+          <h3>ZIP Hotspot Mix</h3>
+          <p class="muted">ZIPs with the most competitor-only service lines, split by which competitor appears.</p>
           <div class="chart-bars" id="exec-zip-chart"></div>
+          ${stackedLegend()}
         </article>
       </div>
+    </section>
+    <section class="access-visuals" data-page="access" hidden>
+      ${sourceConfidenceStrip()}
     </section>
     <section class="metrics" data-page="access" aria-label="Summary metrics" hidden>
       ${metric("Specialties With Slots", "metric-specialties")}
@@ -1400,6 +1685,18 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
           <option value="earliest">Earliest captured slot</option>
         </select>
       </div>
+    </section>
+    <section class="access-visuals" data-page="access" hidden>
+      <article class="visual-panel">
+        <div class="panel-head">
+          <div>
+            <h2>AH vs OH Public Slot Supply by Specialty</h2>
+            <p class="muted">Real dated appointment choices found inside the same ${FAIR_COMPARISON_DAYS}-day fair window.</p>
+          </div>
+          <span class="result-count" id="access-slot-supply-count"></span>
+        </div>
+        <div class="slot-supply-chart" id="access-slot-supply-chart"></div>
+      </article>
     </section>
     <section class="workspace" data-page="access" hidden>
       <article class="table-panel">
@@ -1442,6 +1739,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         </div>
         <span class="data-pill" id="market-source-pill">Reference analysis</span>
       </div>
+      ${sourceConfidenceStrip()}
       <div class="market-metrics" aria-label="Clean 13-day appointment comparison metrics">
         ${metric("Total Online Appointments Found", "market-rows", `AH + OH appointments found in the next ${FAIR_COMPARISON_DAYS} days`)}
         ${metric("AH Online Appointments", "market-gap-rows", "AH appointment choices found online")}
@@ -1537,6 +1835,24 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
           </select>
         </div>
       </div>
+      <article class="visual-panel">
+        <div class="panel-head">
+          <div>
+            <h2>ZIP x Specialty Footprint Heatmap</h2>
+            <p class="muted">Rows show service lines; columns show ZIPs. Dots show AH, OH, or HCA presence in the current filter lens.</p>
+          </div>
+          <span class="result-count" id="footprint-heatmap-count"></span>
+        </div>
+        <div class="heatmap-scroll">
+          <div class="heatmap-legend">
+            <span><i class="legend-dot ah"></i>AH found with competitor</span>
+            <span><i class="legend-dot oh"></i>Orlando Health</span>
+            <span><i class="legend-dot hca"></i>HCA</span>
+            <span>Outlined cells = shared AH + competitor footprint</span>
+          </div>
+          <div class="heatmap-grid" id="footprint-heatmap"></div>
+        </div>
+      </article>
       <div class="market-grid">
         <article class="analysis-panel">
           <div class="panel-head">
@@ -1760,6 +2076,8 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       detailTitle: document.getElementById("detail-title"),
       detailStatus: document.getElementById("detail-status"),
       detailBody: document.getElementById("detail-body"),
+      accessSlotSupplyChart: document.getElementById("access-slot-supply-chart"),
+      accessSlotSupplyCount: document.getElementById("access-slot-supply-count"),
       activeFilterChips: document.getElementById("active-filter-chips"),
       execHighGaps: document.getElementById("exec-high-gaps"),
       execCentralGaps: document.getElementById("exec-central-gaps"),
@@ -1818,6 +2136,8 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       opportunityTitle: document.getElementById("opportunity-title"),
       opportunityPriority: document.getElementById("opportunity-priority"),
       opportunityDetail: document.getElementById("opportunity-detail"),
+      footprintHeatmap: document.getElementById("footprint-heatmap"),
+      footprintHeatmapCount: document.getElementById("footprint-heatmap-count"),
       specialtyRiskBody: document.getElementById("specialty-risk-body"),
       zipRiskBody: document.getElementById("zip-risk-body"),
       sharedFootprintCount: document.getElementById("shared-footprint-count"),
@@ -1984,6 +2304,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       }
 
       renderMetrics(rows);
+      renderAccessSlotSupply(rows);
       renderTable(rows);
       renderDetails();
       renderRegionMap();
@@ -2197,6 +2518,28 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       els.metrics.averageGap.textContent = formatNumber(rows.reduce((sum, row) => sum + row.total_slot_count, 0));
     }
 
+    function renderAccessSlotSupply(rows) {
+      const visibleRows = [...rows]
+        .sort((left, right) => right.total_slot_count - left.total_slot_count || left.specialty.localeCompare(right.specialty))
+        .slice(0, 22);
+      els.accessSlotSupplyCount.textContent = visibleRows.length === 1 ? "1 specialty" : formatNumber(visibleRows.length) + " specialties";
+      els.accessSlotSupplyChart.innerHTML = visibleRows.map((row) => {
+        const selected = row.specialty === state.selectedSpecialty ? " selected" : "";
+        return '<button class="slot-supply-row' + selected + '" type="button" data-supply-specialty="' + escapeAttr(row.specialty) + '">'
+          + '<span class="slot-supply-label"><strong>' + escapeHtml(row.specialty) + '</strong><span class="muted">' + escapeHtml(statusLabels[row.access_position] || row.access_position) + '</span></span>'
+          + slotMixBars(row)
+          + '<span class="slot-supply-total">' + escapeHtml(formatNumber(row.total_slot_count)) + ' slots</span>'
+          + '</button>';
+      }).join("") || '<div class="empty">No matching appointment specialties.</div>';
+
+      els.accessSlotSupplyChart.querySelectorAll("[data-supply-specialty]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.selectedSpecialty = button.dataset.supplySpecialty;
+          render();
+        });
+      });
+    }
+
     function renderTable(rows) {
       els.resultCount.textContent = rows.length === 1 ? "1 specialty" : rows.length + " specialties";
       els.emptyState.hidden = rows.length !== 0;
@@ -2364,6 +2707,8 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         els.opportunityTitle.textContent = "Competitor-Only Service Detail";
         els.opportunityPriority.innerHTML = "";
         els.opportunityDetail.innerHTML = '<div class="empty">No imported market analysis found. Add reference analysis tables and run npm run demo.</div>';
+        els.footprintHeatmapCount.textContent = "0 cells";
+        els.footprintHeatmap.innerHTML = '<div class="muted">No footprint rows loaded.</div>';
         els.specialtyRiskBody.innerHTML = "";
         els.zipRiskBody.innerHTML = "";
         els.sharedFootprintCount.textContent = "0 shared rows";
@@ -2383,6 +2728,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       renderOpportunityDetail();
       renderSpecialtyRisk(specialtyRiskRows(opportunities).slice(0, 12));
       renderZipRisk(zipRiskRows(opportunities).slice(0, 12));
+      renderFootprintHeatmap(opportunities, sharedFootprints);
       renderSharedFootprints(sharedFootprints);
       renderSharedSpecialties(sharedSpecialtyRows(sharedFootprints).slice(0, 12));
     }
@@ -2432,29 +2778,15 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         "system",
         state.marketSystem
       );
-      renderBarChart(
+      renderStackedBarChart(
         els.execSpecialtyChart,
-        specialtyRiskRows(filteredOpportunities("specialty"))
-          .sort((left, right) => right.competitor_only - left.competitor_only || right.opportunity_score - left.opportunity_score || left.specialty.localeCompare(right.specialty))
-          .slice(0, 7)
-          .map((row) => ({
-          label: row.specialty,
-          value: row.competitor_only,
-          key: row.specialty
-        })),
+        serviceLineOpportunityRows(filteredOpportunities("specialty")).slice(0, 7),
         "specialty",
         state.marketSpecialty
       );
-      renderBarChart(
+      renderStackedBarChart(
         els.execZipChart,
-        zipRiskRows(filteredOpportunities("zip"))
-          .sort((left, right) => right.ah_gap - left.ah_gap || right.opportunity_score - left.opportunity_score || left.location_zip.localeCompare(right.location_zip))
-          .slice(0, 7)
-          .map((row) => ({
-          label: row.location_zip,
-          value: row.ah_gap,
-          key: row.location_zip
-        })),
+        zipHotspotRows(filteredOpportunities("zip")).slice(0, 7),
         "zip",
         state.marketZip
       );
@@ -2529,6 +2861,83 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
           applyExecutiveFilter(button.dataset.chartFilter, button.dataset.chartValue);
         });
       });
+    }
+
+    function renderStackedBarChart(element, rows, filterType, activeValue) {
+      const maxValue = Math.max(1, ...rows.map((row) => row.value));
+      element.innerHTML = rows.map((row) => {
+        const totalWidth = Math.max(4, Math.round((row.value / maxValue) * 100));
+        const active = String(activeValue) === String(row.key) ? " active" : "";
+        const segments = row.segments
+          .filter((segment) => segment.value > 0)
+          .map((segment) => {
+            const width = Math.max(5, Math.round((segment.value / row.value) * 100));
+            return '<span class="stacked-segment segment-' + escapeAttr(segment.key) + '" style="width:' + width + '%" title="' + escapeAttr(segment.label + ': ' + formatNumber(segment.value)) + '"></span>';
+          }).join("");
+        return '<button class="chart-row' + active + '" type="button" data-chart-filter="' + escapeAttr(filterType) + '" data-chart-value="' + escapeAttr(row.key) + '">'
+          + '<span class="chart-label" title="' + escapeAttr(row.label) + '">' + escapeHtml(row.label) + '</span>'
+          + '<span class="stacked-track"><span class="stacked-stack" style="width:' + totalWidth + '%">' + segments + '</span></span>'
+          + '<span class="chart-value">' + escapeHtml(formatNumber(row.value)) + '</span>'
+          + '</button>';
+      }).join("") || '<div class="muted">No rows for current filter.</div>';
+
+      element.querySelectorAll("[data-chart-filter]").forEach((button) => {
+        button.addEventListener("click", () => {
+          applyExecutiveFilter(button.dataset.chartFilter, button.dataset.chartValue);
+        });
+      });
+    }
+
+    function serviceLineOpportunityRows(rows) {
+      return groupedCompetitorMixRows(rows, (row) => row.specialty, (key) => key)
+        .sort((left, right) => right.value - left.value || right.score - left.score || left.label.localeCompare(right.label));
+    }
+
+    function zipHotspotRows(rows) {
+      return groupedCompetitorMixRows(rows, (row) => row.location_zip, (key) => key)
+        .sort((left, right) => right.value - left.value || right.score - left.score || left.label.localeCompare(right.label));
+    }
+
+    function groupedCompetitorMixRows(rows, keyFn, labelFn) {
+      const groups = new Map();
+      for (const row of rows) {
+        const key = String(keyFn(row) || "Unknown");
+        if (!groups.has(key)) {
+          groups.set(key, {
+            key,
+            label: labelFn(key),
+            value: 0,
+            score: 0,
+            oh: 0,
+            hca: 0,
+            both: 0
+          });
+        }
+        const group = groups.get(key);
+        const hasOh = row.oh_department_count > 0;
+        const hasHca = row.hca_department_count > 0;
+        group.value += 1;
+        group.score += Number(row.opportunity_score) || 0;
+        if (hasOh && hasHca) {
+          group.both += 1;
+        } else if (hasOh) {
+          group.oh += 1;
+        } else if (hasHca) {
+          group.hca += 1;
+        }
+      }
+
+      return [...groups.values()].map((group) => ({
+        key: group.key,
+        label: group.label,
+        value: group.value,
+        score: group.score,
+        segments: [
+          { key: "oh", label: "OH only", value: group.oh },
+          { key: "hca", label: "HCA only", value: group.hca },
+          { key: "both", label: "OH + HCA", value: group.both }
+        ]
+      }));
     }
 
     function priorityRows(rows) {
@@ -2878,6 +3287,123 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         || right.competitor_departments - left.competitor_departments
         || left.specialty.localeCompare(right.specialty)
       );
+    }
+
+    function renderFootprintHeatmap(opportunities, sharedFootprints) {
+      const sourceRows = [...opportunities, ...sharedFootprints];
+      if (!sourceRows.length) {
+        els.footprintHeatmapCount.textContent = "0 cells";
+        els.footprintHeatmap.style.setProperty("--heatmap-cols", 1);
+        els.footprintHeatmap.innerHTML = '<div class="muted">No ZIP-specialty footprint rows in the current filter lens.</div>';
+        return;
+      }
+
+      const zips = topHeatmapValues(sourceRows, (row) => row.location_zip, state.marketZip !== "all" ? 1 : 12);
+      const specialties = topHeatmapValues(sourceRows, (row) => row.specialty, state.marketSpecialty !== "all" ? 1 : 10);
+      const cells = buildHeatmapCells(opportunities, sharedFootprints);
+      els.footprintHeatmapCount.textContent = formatNumber(specialties.length * zips.length) + " visible cells";
+      els.footprintHeatmap.style.setProperty("--heatmap-cols", zips.length);
+
+      let html = '<div class="heatmap-corner">Specialty / ZIP</div>'
+        + zips.map((zip) => '<div class="heatmap-zip">' + escapeHtml(zip) + '</div>').join("");
+
+      for (const specialty of specialties) {
+        html += '<div class="heatmap-specialty" title="' + escapeAttr(specialty) + '">' + escapeHtml(specialty) + '</div>';
+        for (const zip of zips) {
+          const cell = cells.get(zip + "::" + specialty);
+          html += heatmapCell(zip, specialty, cell);
+        }
+      }
+
+      els.footprintHeatmap.innerHTML = html;
+      els.footprintHeatmap.querySelectorAll("[data-heatmap-zip]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.marketZip = button.dataset.heatmapZip;
+          state.marketSpecialty = button.dataset.heatmapSpecialty;
+          render();
+        });
+      });
+    }
+
+    function topHeatmapValues(rows, valueFn, limit) {
+      const counts = countBy(rows, valueFn);
+      return [...counts.entries()]
+        .filter(([key]) => key)
+        .sort((left, right) => right[1] - left[1] || String(left[0]).localeCompare(String(right[0])))
+        .slice(0, limit)
+        .map(([key]) => key);
+    }
+
+    function buildHeatmapCells(opportunities, sharedFootprints) {
+      const cells = new Map();
+      for (const row of opportunities) {
+        addHeatmapCell(cells, row, false);
+      }
+      for (const row of sharedFootprints) {
+        addHeatmapCell(cells, row, true);
+      }
+      return cells;
+    }
+
+    function addHeatmapCell(cells, row, hasAh) {
+      const key = row.location_zip + "::" + row.specialty;
+      if (!cells.has(key)) {
+        cells.set(key, {
+          ah: false,
+          oh: false,
+          hca: false,
+          shared: false,
+          ahDepartments: 0,
+          ohDepartments: 0,
+          hcaDepartments: 0
+        });
+      }
+      const cell = cells.get(key);
+      cell.ah = cell.ah || hasAh || row.ah_department_count > 0;
+      cell.oh = cell.oh || row.oh_department_count > 0;
+      cell.hca = cell.hca || row.hca_department_count > 0;
+      cell.shared = cell.shared || hasAh;
+      cell.ahDepartments += Number(row.ah_department_count) || 0;
+      cell.ohDepartments += Number(row.oh_department_count) || 0;
+      cell.hcaDepartments += Number(row.hca_department_count) || 0;
+    }
+
+    function heatmapCell(zip, specialty, cell) {
+      if (!cell) {
+        return '<div class="heatmap-cell empty" aria-label="No row"></div>';
+      }
+      const dots = [
+        cell.ah ? '<span class="cell-dot ah" title="AH"></span>' : "",
+        cell.oh ? '<span class="cell-dot oh" title="OH"></span>' : "",
+        cell.hca ? '<span class="cell-dot hca" title="HCA"></span>' : ""
+      ].join("");
+      const className = cell.shared
+        ? "shared"
+        : cell.oh && cell.hca
+          ? "competitor-both"
+          : cell.oh
+            ? "competitor-oh"
+            : "competitor-hca";
+      const departmentCount = cell.ahDepartments + cell.ohDepartments + cell.hcaDepartments;
+      return '<button class="heatmap-cell ' + className + '" type="button" data-heatmap-zip="' + escapeAttr(zip) + '" data-heatmap-specialty="' + escapeAttr(specialty) + '" title="' + escapeAttr(heatmapTitle(zip, specialty, cell)) + '">'
+        + '<span class="cell-dots">' + dots + '</span>'
+        + '<span class="cell-count">' + escapeHtml(formatNumber(departmentCount)) + '</span>'
+        + '</button>';
+    }
+
+    function heatmapTitle(zip, specialty, cell) {
+      const parts = ["ZIP " + zip, specialty];
+      if (cell.ah) {
+        parts.push("AH " + formatNumber(cell.ahDepartments) + " depts");
+      }
+      if (cell.oh) {
+        parts.push("OH " + formatNumber(cell.ohDepartments) + " depts");
+      }
+      if (cell.hca) {
+        parts.push("HCA " + formatNumber(cell.hcaDepartments) + " depts");
+      }
+      parts.push(cell.shared ? "AH and competitor both found" : "Competitor-only footprint row");
+      return parts.join(" | ");
     }
 
     function renderSpecialtyRisk(rows) {
@@ -3279,6 +3805,40 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
 function metric(label, id, note = null) {
   const noteMarkup = note == null ? "" : `<small id="${id}-note">${escapeHtml(note)}</small>`;
   return `<div class="metric" id="${id}-card" tabindex="0"><span>${escapeHtml(label)}</span><strong id="${id}">0</strong>${noteMarkup}</div>`;
+}
+
+function sourceConfidenceStrip() {
+  return `<div class="source-strip" aria-label="Source confidence">
+    <div class="source-card">
+      <span class="source-score"></span>
+      <div>
+        <strong>Real appointment times</strong>
+        <small>Highest-confidence access signal: AH and Orlando Health dated public slots inside the same 13-day window.</small>
+      </div>
+    </div>
+    <div class="source-card">
+      <span class="source-score medium"></span>
+      <div>
+        <strong>Local footprint evidence</strong>
+        <small>Directional market signal: ZIP + specialty rows where a system has a listed location or department.</small>
+      </div>
+    </div>
+    <div class="source-card">
+      <span class="source-score watch"></span>
+      <div>
+        <strong>HCA booking signal</strong>
+        <small>Catalog and provider-calendar presence only; not used as appointment availability until real slot times exist.</small>
+      </div>
+    </div>
+  </div>`;
+}
+
+function stackedLegend() {
+  return `<div class="mini-legend" aria-label="Competitor mix legend">
+    <span><i class="legend-dot oh"></i>OH only</span>
+    <span><i class="legend-dot hca"></i>HCA only</span>
+    <span><i class="legend-dot ah"></i>OH + HCA</span>
+  </div>`;
 }
 
 function slimPublicAccessPayload(publicAccessData) {
