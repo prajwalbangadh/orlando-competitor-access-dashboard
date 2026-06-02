@@ -820,48 +820,9 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       background: var(--soft);
     }
 
-    .slot-supply-chart {
-      display: grid;
-      gap: 8px;
-      padding: 14px;
-    }
-
-    .slot-supply-row {
-      width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: #fff;
-      padding: 10px;
-      display: grid;
-      grid-template-columns: minmax(150px, 0.95fr) minmax(220px, 1.4fr) minmax(58px, auto);
-      gap: 12px;
-      align-items: center;
-      text-align: left;
-    }
-
-    .slot-supply-row:hover,
-    .slot-supply-row.selected {
-      background: #f2f7fb;
-      border-color: var(--focus);
-    }
-
-    .slot-supply-label strong {
-      display: block;
-      font-size: 13px;
-      line-height: 1.25;
-    }
-
-    .slot-supply-total {
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 760;
-      text-align: right;
-      white-space: nowrap;
-    }
-
     .calendar-tools {
       display: grid;
-      grid-template-columns: minmax(160px, 220px) minmax(180px, 1fr);
+      grid-template-columns: minmax(150px, 210px) minmax(150px, 210px) minmax(180px, 1fr);
       gap: 12px;
       padding: 14px;
       border-bottom: 1px solid var(--line);
@@ -1743,12 +1704,8 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         grid-template-columns: 1fr;
       }
 
-      .slot-supply-row {
+      .calendar-tools {
         grid-template-columns: minmax(0, 1fr);
-      }
-
-      .slot-supply-total {
-        text-align: left;
       }
 
       .detail-panel {
@@ -1821,9 +1778,6 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
     </nav>
     <div class="app-shell">
       <div class="page-content">
-    <section class="access-visuals" data-page="access" hidden>
-      ${sourceConfidenceStrip()}
-    </section>
     <section class="metrics" data-page="access" aria-label="Summary metrics" hidden>
       ${metric("Specialties With Slots", "metric-specialties")}
       ${metric("Both AH + OH", "metric-competitor-ahead")}
@@ -1860,22 +1814,16 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       <article class="visual-panel">
         <div class="panel-head">
           <div>
-            <h2>AH vs OH Public Slot Supply by Specialty</h2>
-            <p class="muted">Real dated appointment choices from the current AH/OH comparison file, capped at ${EXPANDED_COMPARISON_DAYS} days where captured.</p>
-          </div>
-          <span class="result-count" id="access-slot-supply-count"></span>
-        </div>
-        <div class="slot-supply-chart" id="access-slot-supply-chart"></div>
-      </article>
-      <article class="visual-panel">
-        <div class="panel-head">
-          <div>
             <h2>Daily Appointment Calendar</h2>
             <p class="muted">Pick a date to see captured AH and OH online appointment slots by location from the current comparison file.</p>
           </div>
           <span class="result-count" id="calendar-count"></span>
         </div>
         <div class="calendar-tools">
+          <div class="field">
+            <label for="calendar-month">Month</label>
+            <input id="calendar-month" type="month">
+          </div>
           <div class="field">
             <label for="calendar-date">Date</label>
             <input id="calendar-date" type="date">
@@ -2122,6 +2070,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       activePage: "market",
       selectedSpecialty: "",
       calendarDate: "",
+      calendarMonth: "",
       calendarSpecialty: "all",
       specialtyCalendarMonth: "",
       specialtyCalendarFilter: "all",
@@ -2170,8 +2119,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       detailTitle: document.getElementById("detail-title"),
       detailStatus: document.getElementById("detail-status"),
       detailBody: document.getElementById("detail-body"),
-      accessSlotSupplyChart: document.getElementById("access-slot-supply-chart"),
-      accessSlotSupplyCount: document.getElementById("access-slot-supply-count"),
+      calendarMonth: document.getElementById("calendar-month"),
       calendarDate: document.getElementById("calendar-date"),
       calendarSpecialty: document.getElementById("calendar-specialty"),
       appointmentCalendar: document.getElementById("appointment-calendar"),
@@ -2277,8 +2225,15 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       render();
     });
 
+    els.calendarMonth.addEventListener("change", (event) => {
+      state.calendarMonth = event.target.value;
+      state.calendarDate = "";
+      render();
+    });
+
     els.calendarDate.addEventListener("change", (event) => {
       state.calendarDate = event.target.value;
+      state.calendarMonth = state.calendarDate.slice(0, 7);
       render();
     });
 
@@ -2458,7 +2413,6 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       }
 
       renderMetrics(rows);
-      renderAccessSlotSupply(rows);
       renderAppointmentCalendar();
       renderSpecialtyAvailabilityCalendar();
       renderTable(rows);
@@ -2708,28 +2662,6 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       els.metrics.averageGap.textContent = formatNumber(rows.reduce((sum, row) => sum + row.total_slot_count, 0));
     }
 
-    function renderAccessSlotSupply(rows) {
-      const visibleRows = [...rows]
-        .sort((left, right) => right.total_slot_count - left.total_slot_count || left.specialty.localeCompare(right.specialty))
-        .slice(0, 22);
-      els.accessSlotSupplyCount.textContent = visibleRows.length === 1 ? "1 specialty" : formatNumber(visibleRows.length) + " specialties";
-      els.accessSlotSupplyChart.innerHTML = visibleRows.map((row) => {
-        const selected = row.specialty === state.selectedSpecialty ? " selected" : "";
-        return '<button class="slot-supply-row' + selected + '" type="button" data-supply-specialty="' + escapeAttr(row.specialty) + '">'
-          + '<span class="slot-supply-label"><strong>' + escapeHtml(row.specialty) + '</strong><span class="muted">' + escapeHtml(statusLabels[row.access_position] || row.access_position) + '</span></span>'
-          + slotMixBars(row)
-          + '<span class="slot-supply-total">' + escapeHtml(formatNumber(row.total_slot_count)) + ' slots</span>'
-          + '</button>';
-      }).join("") || '<div class="empty">No matching appointment specialties.</div>';
-
-      els.accessSlotSupplyChart.querySelectorAll("[data-supply-specialty]").forEach((button) => {
-        button.addEventListener("click", () => {
-          state.selectedSpecialty = button.dataset.supplySpecialty;
-          render();
-        });
-      });
-    }
-
     function allAppointmentSlots() {
       if (allAppointmentSlotsCache) {
         return allAppointmentSlotsCache;
@@ -2752,17 +2684,28 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         ? allSlots
         : allSlots.filter((slot) => slot.specialtyGroup === state.calendarSpecialty);
       const dateKeys = uniqueValues(specialtySlots, slotDateKey).sort();
-      if (!state.calendarDate) {
-        state.calendarDate = dateKeys[0] || "";
+      const firstDate = dateKeys[0] || "";
+      const lastDate = dateKeys[dateKeys.length - 1] || "";
+      if (!state.calendarMonth) {
+        state.calendarMonth = (state.calendarDate || firstDate || isoDateKey(new Date())).slice(0, 7);
+      }
+      const monthDateKeys = dateKeys.filter((dateKey) => dateKey.startsWith(state.calendarMonth));
+      if (!dateKeys.length) {
+        state.calendarDate = "";
+      } else if (!state.calendarDate || !state.calendarDate.startsWith(state.calendarMonth) || (!dateKeys.includes(state.calendarDate) && monthDateKeys.length)) {
+        state.calendarDate = monthDateKeys[0] || state.calendarMonth + "-01";
       }
       els.calendarSpecialty.innerHTML = '<option value="all">All specialties</option>'
         + specialties.map((specialty) => '<option value="' + escapeAttr(specialty) + '">' + escapeHtml(specialty) + '</option>').join("");
       els.calendarSpecialty.value = state.calendarSpecialty;
+      els.calendarMonth.value = state.calendarMonth;
+      els.calendarMonth.min = firstDate.slice(0, 7) || "";
+      els.calendarMonth.max = lastDate.slice(0, 7) || "";
       els.calendarDate.value = state.calendarDate;
-      els.calendarDate.min = dateKeys[0] || "";
-      els.calendarDate.max = dateKeys[dateKeys.length - 1] || "";
+      els.calendarDate.min = firstDate;
+      els.calendarDate.max = lastDate;
 
-      const monthAnchor = state.calendarDate || dateKeys[0];
+      const monthAnchor = state.calendarDate || (state.calendarMonth ? state.calendarMonth + "-01" : firstDate);
       const days = calendarDaysFor(monthAnchor);
       els.appointmentCalendar.innerHTML = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
         .map((day) => '<div class="calendar-weekday">' + day + '</div>').join("")
@@ -2770,6 +2713,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       els.appointmentCalendar.querySelectorAll("[data-calendar-day]").forEach((button) => {
         button.addEventListener("click", () => {
           state.calendarDate = button.dataset.calendarDay;
+          state.calendarMonth = state.calendarDate.slice(0, 7);
           render();
         });
       });
@@ -4636,73 +4580,40 @@ function renderNetworkSpecialtyCoverage(publicAccessData) {
     return "";
   }
 
-  const summaryRows = publicAccessData?.specialtyCoverageSummaryRows ?? [];
   const matrixRows = specialtyCoverageMatrixRows(coverageRows).slice(0, 120);
-  const hcaCatalogRows = coverageRows.filter((row) => row.coverageSource === "hca_florida_specialties_catalog");
-  const ahOhSlotRows = coverageRows.filter((row) => row.coverageSource === "public_appointment_slot_capture");
-  const hcaProviderRows = coverageRows.filter((row) => row.coverageSource === "provider_calendar_signal_capture");
 
-  return `<div class="market-grid">
-    <article class="analysis-panel">
-      <div class="panel-head">
-        <h2>Network Specialty Coverage</h2>
-        <span class="result-count">${escapeHtml(matrixRows.length)} specialties shown</span>
-      </div>
-      <div class="access-note">
-        <strong>Coverage source note</strong>
-        HCA specialties from the public specialties catalog are service-line presence only. AH and Orlando Health coverage comes from captured public slot rows; HCA provider rows remain booking-signal inventory.
-      </div>
-      <div class="table-wrap">
-        <table class="compact-table">
-          <thead>
-            <tr>
-              <th>Specialty</th>
-              <th>AdventHealth</th>
-              <th>Orlando Health</th>
-              <th>HCA Florida</th>
-              <th>Source</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${matrixRows.map((row) => `<tr>
-              <td><strong>${escapeHtml(row.specialty)}</strong></td>
-              <td>${coverageMark(row.adventHealth)}</td>
-              <td>${coverageMark(row.orlandoHealth)}</td>
-              <td>${coverageMark(row.hcaFlorida)}</td>
-              <td>${escapeHtml(row.sources.join(" | "))}</td>
-            </tr>`).join("")}
-          </tbody>
-        </table>
-      </div>
-    </article>
-    <article class="analysis-panel">
-      <div class="panel-head">
-        <h2>Coverage Master Inputs</h2>
-        <span class="result-count">${escapeHtml(coverageRows.length)} rows</span>
-      </div>
-      <div class="detail-body">
-        <div class="detail-grid">
-          <div class="detail-stat">
-            <span>AH/OH slot specialties</span>
-            <strong>${escapeHtml(ahOhSlotRows.length)}</strong>
-          </div>
-          <div class="detail-stat">
-            <span>HCA provider signals</span>
-            <strong>${escapeHtml(hcaProviderRows.length)}</strong>
-          </div>
-          <div class="detail-stat">
-            <span>HCA catalog rows</span>
-            <strong>${escapeHtml(hcaCatalogRows.length)}</strong>
-          </div>
-          <div class="detail-stat">
-            <span>Summary rows</span>
-            <strong>${escapeHtml(summaryRows.length)}</strong>
-          </div>
-        </div>
-        <p class="muted">${escapeHtml(publicAccessData?.specialtyCoverageMasterFile ?? "output/orlando-network-specialty-coverage-master.csv")}</p>
-      </div>
-    </article>
-  </div>`;
+  return `<article class="analysis-panel">
+    <div class="panel-head">
+      <h2>Specialty Coverage By Network</h2>
+      <span class="result-count">${escapeHtml(matrixRows.length)} specialties shown</span>
+    </div>
+    <div class="access-note">
+      <strong>How to read this</strong>
+      This shows which networks have captured evidence for each specialty. AH and Orlando Health use public slot captures; HCA uses catalog/provider footprint because dated public appointment times are not available.
+    </div>
+    <div class="table-wrap">
+      <table class="compact-table">
+        <thead>
+          <tr>
+            <th>Specialty</th>
+            <th>AdventHealth</th>
+            <th>Orlando Health</th>
+            <th>HCA Florida</th>
+            <th>Evidence Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${matrixRows.map((row) => `<tr>
+            <td><strong>${escapeHtml(row.specialty)}</strong></td>
+            <td>${coverageMark(row.adventHealth)}</td>
+            <td>${coverageMark(row.orlandoHealth)}</td>
+            <td>${coverageMark(row.hcaFlorida)}</td>
+            <td>${escapeHtml(row.sources.join(" | "))}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  </article>`;
 }
 
 function specialtyCoverageMatrixRows(coverageRows) {

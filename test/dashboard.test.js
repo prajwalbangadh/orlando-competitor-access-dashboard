@@ -91,11 +91,15 @@ test("renderDashboard includes market coverage controls when analysis is provide
   assert.match(html, /Total Online Appointments Found/);
   assert.match(html, /Online Appointment Advantage/);
   assert.match(html, /Daily Appointment Calendar/);
+  assert.doesNotMatch(html, /AH vs OH Public Slot Supply by Specialty/);
+  assert.doesNotMatch(html, /id="access-slot-supply-chart"/);
+  assert.match(html, /id="calendar-month"/);
   assert.match(html, /id="calendar-date"/);
   assert.match(html, /id="calendar-specialty"/);
   assert.match(html, /Specialty Availability Calendar/);
   assert.match(html, /id="specialty-calendar-month"/);
   assert.match(html, /id="specialty-calendar-grid"/);
+  assert.doesNotMatch(html, /Coverage Master Inputs/);
   assert.match(html, /renderSpecialtyAvailabilityCalendar\(\);/);
   assert.match(html, /replace\(\/\[\(\]\[\^\)\]\*\[\)\]\/g, ""\)/);
   assert.ok(html.indexOf("els.pageTabs.forEach") < html.indexOf("initializeRegionControls();"));
@@ -189,7 +193,8 @@ test("renderDashboard limits appointment comparisons to AH and Orlando Health", 
   assert.doesNotMatch(html, /Source Data Audit/);
   assert.doesNotMatch(html, /HCA appointment-time note/);
   assert.match(html, /appointment comparisons use AdventHealth and Orlando Health only/);
-  assert.match(html, /AH vs OH Public Slot Supply by Specialty/);
+  assert.match(html, /Specialty Comparison/);
+  assert.doesNotMatch(html, /AH vs OH Public Slot Supply by Specialty/);
   assert.match(html, /"fairComparisonRecords":\[\{"displaySystem":"AdventHealth"/);
   assert.doesNotMatch(html, /"fairComparisonRecords":\[[^\]]*"HCA Florida"/);
 });
