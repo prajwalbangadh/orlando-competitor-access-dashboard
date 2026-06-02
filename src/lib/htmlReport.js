@@ -1,14 +1,21 @@
-import { FAIR_COMPARISON_DAYS, ORLANDO_FAIR_COMPARISON_FILE, isFairComparisonRecord } from "./providerAccessOutputs.js";
+import { EXPANDED_COMPARISON_DAYS, FAIR_COMPARISON_DAYS, ORLANDO_FAIR_COMPARISON_FILE, isFairComparisonRecord } from "./providerAccessOutputs.js";
 
 export function renderDashboard(summary, records, generatedAt = new Date().toISOString(), marketAnalysis = null, liveCompetitorData = null, publicAccessData = null) {
+  const isFloridaAppointmentScope = String(publicAccessData?.dashboardScope ?? "").toLowerCase().includes("florida");
+  const subhead = isFloridaAppointmentScope
+    ? "Florida public appointment timing from the current master: fresh AH slots, expanded OH slots, and HCA booking-signal inventory."
+    : "Orlando-market access timing and ZIP-specialty competitor coverage, with full Florida scrape files preserved for expansion.";
+  const currentMasterFile = publicAccessData?.floridaCurrentMasterFile
+    ?? publicAccessData?.expandedMasterFile
+    ?? "";
   const payload = {
     generatedAt,
     dataStatus: getDataStatus(records, publicAccessData),
-    marketAnalysis,
+    marketAnalysis: isFloridaAppointmentScope ? null : marketAnalysis,
     liveCompetitorData,
     publicAccessData: slimPublicAccessPayload(publicAccessData),
-    summary,
-    records
+    summary: isFloridaAppointmentScope ? [] : summary,
+    records: isFloridaAppointmentScope ? [] : records
   };
 
   return `<!doctype html>
@@ -161,7 +168,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
 
     .app-shell {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 300px;
+      grid-template-columns: minmax(0, 1fr);
       gap: 0;
       align-items: start;
     }
@@ -852,6 +859,201 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       white-space: nowrap;
     }
 
+    .calendar-tools {
+      display: grid;
+      grid-template-columns: minmax(160px, 220px) minmax(180px, 1fr);
+      gap: 12px;
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+      align-items: end;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      padding: 14px;
+    }
+
+    .calendar-weekday {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 760;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .calendar-day {
+      min-height: 84px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 8px;
+      display: grid;
+      align-content: space-between;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .calendar-day.has-slots {
+      border-color: #9ec5fe;
+      background: #f4f8ff;
+    }
+
+    .calendar-day[aria-pressed="true"] {
+      border-color: var(--focus);
+      box-shadow: inset 0 0 0 1px var(--focus);
+      background: #e8f0fe;
+    }
+
+    .calendar-date {
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .calendar-counts {
+      display: grid;
+      gap: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .daily-slots {
+      padding: 14px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 10px;
+      max-height: 360px;
+      overflow: auto;
+    }
+
+    .daily-slot-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+      display: grid;
+      gap: 5px;
+    }
+
+    .specialty-calendar-tools {
+      display: grid;
+      grid-template-columns: minmax(160px, 220px) minmax(180px, 1fr);
+      gap: 12px;
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+      align-items: end;
+    }
+
+    .specialty-calendar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 12px 14px 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .specialty-calendar-wrap {
+      overflow-x: auto;
+      padding: 14px;
+    }
+
+    .specialty-calendar-grid {
+      display: grid;
+      grid-template-columns: minmax(180px, 220px) repeat(var(--specialty-date-cols, 7), minmax(76px, 88px));
+      gap: 6px;
+      min-width: max-content;
+    }
+
+    .specialty-calendar-corner,
+    .specialty-calendar-header,
+    .specialty-calendar-label,
+    .specialty-calendar-cell {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 8px;
+      min-height: 58px;
+    }
+
+    .specialty-calendar-corner,
+    .specialty-calendar-header {
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 760;
+      text-transform: uppercase;
+    }
+
+    .specialty-calendar-label {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      display: grid;
+      gap: 4px;
+      align-content: center;
+      font-weight: 760;
+      box-shadow: 6px 0 10px rgba(255, 255, 255, 0.78);
+    }
+
+    .specialty-calendar-label small,
+    .specialty-calendar-header small {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: none;
+    }
+
+    .specialty-calendar-cell {
+      width: 100%;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 3px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      border-style: dashed;
+    }
+
+    .specialty-calendar-cell.has-slots {
+      cursor: pointer;
+      border-style: solid;
+      color: var(--ink);
+    }
+
+    .specialty-calendar-cell.ah-only {
+      background: #e6f4f1;
+      border-color: rgba(0, 133, 111, 0.5);
+    }
+
+    .specialty-calendar-cell.oh-only {
+      background: #e8f0fe;
+      border-color: rgba(0, 94, 184, 0.45);
+    }
+
+    .specialty-calendar-cell.both {
+      background: #edf8f5;
+      border-color: var(--teal);
+      box-shadow: inset 0 0 0 1px rgba(0, 133, 111, 0.35);
+    }
+
+    .specialty-calendar-cell.selected {
+      outline: 3px solid rgba(23, 78, 166, 0.24);
+      border-color: var(--focus);
+    }
+
+    .specialty-calendar-status {
+      font-size: 12px;
+      font-weight: 800;
+    }
+
     .delta {
       font-weight: 760;
       white-space: nowrap;
@@ -1025,7 +1227,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
 
     .market-toolbar {
       display: grid;
-      grid-template-columns: minmax(220px, 1fr) minmax(150px, 190px) minmax(150px, 190px) minmax(130px, 160px) minmax(170px, 220px);
+      grid-template-columns: repeat(2, minmax(180px, 240px));
       gap: 12px;
       align-items: end;
     }
@@ -1130,6 +1332,29 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       color: var(--focus);
     }
 
+    .map-mode-controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(90px, 1fr));
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .map-mode {
+      min-height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .map-mode[aria-pressed="true"] {
+      border-color: var(--focus);
+      background: #e8f0fe;
+      color: var(--focus);
+    }
+
     .legend-swatch {
       width: 12px;
       height: 12px;
@@ -1185,6 +1410,9 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
     }
 
     .zip-button {
@@ -1579,7 +1807,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
     <div class="header-row">
       <div>
         <h1>Competitive Access Monitor</h1>
-        <p class="subhead">Orlando-market access timing and ZIP-specialty competitor coverage, with full Florida scrape files preserved for expansion.</p>
+        <p class="subhead">${escapeHtml(subhead)}</p>
       </div>
       <span class="data-pill" id="data-status-pill"></span>
     </div>
@@ -1588,69 +1816,11 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
   <main>
     <nav class="page-tabs" aria-label="Dashboard pages">
       <button class="page-tab" type="button" data-page-tab="market" aria-current="page">Competitor Footprint</button>
-      <button class="page-tab" type="button" data-page-tab="executive" aria-current="false">Summary</button>
       <button class="page-tab" type="button" data-page-tab="access" aria-current="false">Appointment Access</button>
-      <button class="page-tab" type="button" data-page-tab="public" aria-current="false">Data Audit</button>
       <button class="page-tab" type="button" data-page-tab="live" aria-current="false">OH Focus</button>
     </nav>
     <div class="app-shell">
       <div class="page-content">
-    <section class="executive" data-page="executive" aria-label="Competitor location summary" hidden>
-      <div class="section-head">
-        <div>
-          <h2>Competitor Footprint Summary</h2>
-          <p>This is a location and department footprint view, not appointment availability. It counts ZIP + specialty rows where Orlando Health or HCA is listed and AH is not listed in the imported footprint table. Use it as a validation queue, not proof that AH lacks the service.</p>
-        </div>
-        <div class="filter-chips" id="active-filter-chips"></div>
-      </div>
-      ${sourceConfidenceStrip()}
-      <div class="exec-kpis">
-        <button class="exec-card" type="button" data-exec-filter="priority" data-exec-value="high">
-          <span>High-signal validation leads</span>
-          <strong id="exec-high-gaps">0</strong>
-          <small id="exec-high-gaps-note">Rows that pass the conservative high-signal threshold.</small>
-        </button>
-        <button class="exec-card" type="button" data-exec-filter="region" data-exec-value="all">
-          <span>Competitor-only footprint rows</span>
-          <strong id="exec-central-gaps">0</strong>
-          <small>ZIP + specialty rows where OH/HCA appears and AH is not listed in the imported footprint table.</small>
-        </button>
-        <button class="exec-card" type="button" data-exec-filter="system" data-exec-value="HCA">
-          <span>Rows involving HCA</span>
-          <strong id="exec-hca-gaps">0</strong>
-          <small>Competitor-only footprint rows that include an HCA department or location.</small>
-        </button>
-        <button class="exec-card" type="button" data-exec-filter="system" data-exec-value="OH">
-          <span>Rows involving Orlando Health</span>
-          <strong id="exec-oh-gaps">0</strong>
-          <small>Competitor-only footprint rows that include an Orlando Health department or location.</small>
-        </button>
-      </div>
-      <div class="exec-chart-grid">
-        <article class="chart-card">
-          <h3>Signal Strength</h3>
-          <p class="muted">Score buckets from department depth, competitor breadth, specialty tier, and access evidence. Not demand or revenue.</p>
-          <div class="chart-bars" id="priority-chart"></div>
-        </article>
-        <article class="chart-card">
-          <h3>Which Competitor Appears</h3>
-          <p class="muted">Counts can overlap when both OH and HCA appear in the same ZIP-specialty.</p>
-          <div class="chart-bars" id="competitor-chart"></div>
-        </article>
-        <article class="chart-card">
-          <h3>Service-Line Opportunity Mix</h3>
-          <p class="muted">Competitor-only ZIP-specialty rows split by OH-only, HCA-only, and both-system signals.</p>
-          <div class="chart-bars" id="exec-specialty-chart"></div>
-          ${stackedLegend()}
-        </article>
-        <article class="chart-card">
-          <h3>ZIP Hotspot Mix</h3>
-          <p class="muted">ZIPs with the most competitor-only service lines, split by which competitor appears.</p>
-          <div class="chart-bars" id="exec-zip-chart"></div>
-          ${stackedLegend()}
-        </article>
-      </div>
-    </section>
     <section class="access-visuals" data-page="access" hidden>
       ${sourceConfidenceStrip()}
     </section>
@@ -1691,11 +1861,60 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         <div class="panel-head">
           <div>
             <h2>AH vs OH Public Slot Supply by Specialty</h2>
-            <p class="muted">Real dated appointment choices found inside the same ${FAIR_COMPARISON_DAYS}-day fair window.</p>
+            <p class="muted">Real dated appointment choices from the current AH/OH comparison file, capped at ${EXPANDED_COMPARISON_DAYS} days where captured.</p>
           </div>
           <span class="result-count" id="access-slot-supply-count"></span>
         </div>
         <div class="slot-supply-chart" id="access-slot-supply-chart"></div>
+      </article>
+      <article class="visual-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Daily Appointment Calendar</h2>
+            <p class="muted">Pick a date to see captured AH and OH online appointment slots by location from the current comparison file.</p>
+          </div>
+          <span class="result-count" id="calendar-count"></span>
+        </div>
+        <div class="calendar-tools">
+          <div class="field">
+            <label for="calendar-date">Date</label>
+            <input id="calendar-date" type="date">
+          </div>
+          <div class="field">
+            <label for="calendar-specialty">Specialty</label>
+            <select id="calendar-specialty"></select>
+          </div>
+        </div>
+        <div class="calendar-grid" id="appointment-calendar"></div>
+        <div class="daily-slots" id="calendar-slots"></div>
+      </article>
+      <article class="visual-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Specialty Availability Calendar</h2>
+            <p class="muted">Rows are specialties; columns are dates. Each cell shows whether AH, OH, or both have captured online appointment slots that day. HCA is excluded because no dated public slot times are available.</p>
+          </div>
+          <span class="result-count" id="specialty-calendar-count"></span>
+        </div>
+        <div class="specialty-calendar-tools">
+          <div class="field">
+            <label for="specialty-calendar-month">Month</label>
+            <input id="specialty-calendar-month" type="month">
+          </div>
+          <div class="field">
+            <label for="specialty-calendar-filter">Specialty Rows</label>
+            <select id="specialty-calendar-filter"></select>
+          </div>
+        </div>
+        <div class="specialty-calendar-legend">
+          <span><i class="legend-dot ah"></i>AH only</span>
+          <span><i class="legend-dot oh"></i>OH only</span>
+          <span><i class="legend-dot ah"></i>Both AH + OH</span>
+        </div>
+        <div class="specialty-calendar-wrap">
+          <div class="specialty-calendar-grid" id="specialty-calendar-grid"></div>
+        </div>
+        <div class="daily-slots" id="specialty-calendar-detail"></div>
       </article>
     </section>
     <section class="workspace" data-page="access" hidden>
@@ -1730,43 +1949,47 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       </aside>
     </section>
     ${renderLiveInventory(liveCompetitorData)}
-    ${renderPublicAccess(publicAccessData)}
     <section class="intelligence" id="market-intelligence" data-page="market">
       <div class="section-head">
         <div>
-          <h2>Orlando Market Coverage Intelligence</h2>
-          <p>Executive view of public appointment supply in the Orlando market. These cards compare actual bookable AH and Orlando Health appointment times in the same ${FAIR_COMPARISON_DAYS}-day window.</p>
+          <h2>Florida Access Footprint</h2>
+          <p>Executive view of the current statewide master. Appointment metrics use real AH/OH online slots; HCA is shown as provider and booking-signal footprint only.</p>
         </div>
         <span class="data-pill" id="market-source-pill">Reference analysis</span>
       </div>
       ${sourceConfidenceStrip()}
-      <div class="market-metrics" aria-label="Clean 13-day appointment comparison metrics">
-        ${metric("Total Online Appointments Found", "market-rows", `AH + OH appointments found in the next ${FAIR_COMPARISON_DAYS} days`)}
+      <div class="access-note">
+        <strong>Data source read</strong>
+        This page uses the timestamped current master${currentMasterFile ? ` (${escapeHtml(currentMasterFile)})` : ""}. AH and Orlando Health appointment metrics are real dated public slots; HCA is shown only as provider/location and booking-signal footprint.
+      </div>
+      <div class="market-metrics" aria-label="Expanded appointment comparison metrics">
+        ${metric("Total Online Appointments Found", "market-rows", `AH + OH appointments found up to ${EXPANDED_COMPARISON_DAYS} days where captured`)}
         ${metric("AH Online Appointments", "market-gap-rows", "AH appointment choices found online")}
         ${metric("OH Online Appointments", "market-zips", "OH appointment choices found online")}
         ${metric("Online Appointment Advantage", "market-live", "Which system shows more online appointments")}
         ${metric("Head-to-Head Specialties", "market-specialties", "Specialties where both AH and OH have slots")}
       </div>
       <div class="map-panel">
-        <article class="map-stage" aria-label="Orlando market map">
-          <svg class="florida-map" viewBox="0 0 430 520" role="img" aria-labelledby="map-title map-desc">
-            <title id="map-title">Orlando market competitor map</title>
-            <desc id="map-desc">Click an Orlando ZIP-prefix section to filter competitor-only service matches.</desc>
-            <path class="map-region" data-region="north_orlando" d="M112 92 L236 66 L340 116 L354 210 L286 246 L196 214 L132 174 Z" fill="#8bb8e8"></path>
-            <path class="map-region" data-region="orlando_core" d="M132 174 L196 214 L286 246 L316 332 L222 396 L116 348 L66 250 Z" fill="#f7c873"></path>
-            <path class="map-region" data-region="west_south" d="M66 250 L116 348 L222 396 L174 456 L74 412 L34 320 Z" fill="#f29f67"></path>
-            <path d="M112 256 L190 210 L278 238 L332 154" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity="0.75"></path>
-            <path d="M88 324 L178 330 L262 378" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity="0.75"></path>
-            <circle cx="218" cy="248" r="16" fill="#073b65"></circle>
-            <circle cx="218" cy="248" r="6" fill="#ffffff"></circle>
-            <text class="map-label" x="212" y="110" text-anchor="middle">
-              <tspan x="214" dy="0">Seminole</tspan>
-              <tspan x="214" dy="17">North Orlando</tspan>
-            </text>
-            <text class="map-label" x="216" y="286" text-anchor="middle">Orlando</text>
-            <text class="map-label light" x="264" y="176" text-anchor="middle">327</text>
-            <text class="map-label light" x="202" y="342" text-anchor="middle">328</text>
-            <text class="map-label light" x="92" y="388" text-anchor="middle">347</text>
+        <article class="map-stage" aria-label="Florida access schematic map">
+          <svg class="florida-map" viewBox="0 0 430 560" role="img" aria-labelledby="map-title map-desc">
+            <title id="map-title">Florida access schematic map</title>
+            <desc id="map-desc">Click a simplified Florida region to review captured appointment and footprint ZIPs.</desc>
+            <path d="M126 34 L248 40 L316 92 L306 160 L334 230 L318 302 L352 392 L320 520 L268 500 L248 402 L214 330 L172 294 L130 214 L92 190 L104 112 Z" fill="#e8edf3" stroke="#ffffff" stroke-width="7" stroke-linejoin="round"></path>
+            <path class="map-region" data-region="north_florida" d="M126 34 L248 40 L316 92 L306 160 L194 152 L104 112 Z" fill="#8bb8e8"></path>
+            <path class="map-region" data-region="central_florida" d="M104 112 L194 152 L306 160 L334 230 L318 302 L214 330 L172 294 L130 214 L92 190 Z" fill="#f7c873"></path>
+            <path class="map-region" data-region="tampa_bay" d="M92 190 L130 214 L172 294 L142 340 L92 310 L70 244 Z" fill="#f29f67"></path>
+            <path class="map-region" data-region="southwest_florida" d="M142 340 L214 330 L248 402 L236 476 L178 430 Z" fill="#a5d6a7"></path>
+            <path class="map-region" data-region="south_florida" d="M214 330 L318 302 L352 392 L320 520 L268 500 L248 402 Z" fill="#c7a7e8"></path>
+            <path d="M206 278 L246 260 L296 260" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.75"></path>
+            <path d="M154 242 L190 286 L232 330" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.75"></path>
+            <circle cx="244" cy="250" r="14" fill="#073b65"></circle>
+            <circle cx="244" cy="250" r="5" fill="#ffffff"></circle>
+            <text class="map-label" x="214" y="92" text-anchor="middle">North FL</text>
+            <text class="map-label" x="230" y="220" text-anchor="middle">Central FL</text>
+            <text class="map-label" x="112" y="284" text-anchor="middle">Tampa Bay</text>
+            <text class="map-label" x="202" y="416" text-anchor="middle">SW FL</text>
+            <text class="map-label" x="294" y="416" text-anchor="middle">South FL</text>
+            <text class="map-label light" x="270" y="254" text-anchor="middle">Orlando</text>
           </svg>
           <div class="map-hover-card" id="map-hover-card"></div>
         </article>
@@ -1779,6 +2002,12 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
             <span class="result-count" id="region-count"></span>
           </div>
           <div class="map-legend" id="map-legend"></div>
+          <div class="map-mode-controls" role="group" aria-label="Map data lens">
+            <button class="map-mode" type="button" data-map-mode="appointment" aria-pressed="true">Appointments</button>
+            <button class="map-mode" type="button" data-map-mode="footprint" aria-pressed="false">All footprint</button>
+            <button class="map-mode" type="button" data-map-mode="hca" aria-pressed="false">HCA signal</button>
+            <button class="map-mode" type="button" data-map-mode="shared" aria-pressed="false">Shared coverage</button>
+          </div>
           <div class="competitor-columns">
             <div class="competitor-column">
               <strong>Health systems</strong>
@@ -1794,25 +2023,13 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
             </div>
           </div>
           <div>
-            <h2>Visible ZIPs</h2>
+            <h2>Captured ZIPs In This Lens</h2>
+            <p class="muted" id="region-zip-count"></p>
             <div class="zip-cloud" id="region-zip-cloud"></div>
           </div>
         </article>
       </div>
       <div class="market-toolbar" aria-label="Market filters">
-        <div class="field">
-          <label for="market-search">Search ZIP or specialty</label>
-          <input id="market-search" type="search" placeholder="ZIP, specialty, department">
-        </div>
-        <div class="field">
-          <label for="market-system">Competitor</label>
-          <select id="market-system">
-            <option value="all">All competitors</option>
-            <option value="OH">Orlando Health</option>
-            <option value="HCA">HCA</option>
-            <option value="both">OH + HCA</option>
-          </select>
-        </div>
         <div class="field">
           <label for="market-region">Region</label>
           <select id="market-region">
@@ -1825,164 +2042,10 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
             <option value="all">All ZIPs</option>
           </select>
         </div>
-        <div class="field">
-          <label for="market-sort">Rank</label>
-          <select id="market-sort">
-            <option value="score">Signal strength</option>
-            <option value="zip">ZIP</option>
-            <option value="specialty">Specialty A-Z</option>
-            <option value="departments">Competitor departments</option>
-          </select>
-        </div>
-      </div>
-      <article class="visual-panel">
-        <div class="panel-head">
-          <div>
-            <h2>ZIP x Specialty Footprint Heatmap</h2>
-            <p class="muted">Rows show service lines; columns show ZIPs. Dots show AH, OH, or HCA presence in the current filter lens.</p>
-          </div>
-          <span class="result-count" id="footprint-heatmap-count"></span>
-        </div>
-        <div class="heatmap-scroll">
-          <div class="heatmap-legend">
-            <span><i class="legend-dot ah"></i>AH found with competitor</span>
-            <span><i class="legend-dot oh"></i>Orlando Health</span>
-            <span><i class="legend-dot hca"></i>HCA</span>
-            <span>Outlined cells = shared AH + competitor footprint</span>
-          </div>
-          <div class="heatmap-grid" id="footprint-heatmap"></div>
-        </div>
-      </article>
-      <div class="market-grid">
-        <article class="analysis-panel">
-          <div class="panel-head">
-            <h2>Competitor Services Without AH Found</h2>
-            <span class="result-count" id="opportunity-count"></span>
-          </div>
-          <div class="opportunity-list" id="opportunity-list"></div>
-          <div class="empty" id="market-empty" hidden>No matching competitor-only services.</div>
-        </article>
-        <aside class="analysis-panel">
-          <div class="panel-head">
-            <h2 id="opportunity-title">Competitor-Only Service Detail</h2>
-            <span id="opportunity-priority"></span>
-          </div>
-          <div class="detail-body" id="opportunity-detail"></div>
-        </aside>
-      </div>
-      <div class="market-grid">
-        <article class="analysis-panel">
-          <div class="panel-head">
-            <h2>Service Lines With Most Competitor-Only Matches</h2>
-            <span class="result-count">Top 12</span>
-          </div>
-          <div class="table-wrap">
-            <table class="compact-table">
-              <thead>
-                <tr>
-                  <th>Specialty</th>
-                  <th>Competitor Only</th>
-                  <th>OH ZIPs</th>
-                  <th>HCA ZIPs</th>
-                  <th>Signal</th>
-                </tr>
-              </thead>
-              <tbody id="specialty-risk-body"></tbody>
-            </table>
-          </div>
-        </article>
-        <article class="analysis-panel">
-          <div class="panel-head">
-            <h2>ZIP Hotspots</h2>
-            <span class="result-count">Top 12</span>
-          </div>
-          <div class="table-wrap">
-            <table class="compact-table">
-              <thead>
-                <tr>
-                  <th>ZIP</th>
-                  <th>Matches</th>
-                  <th>OH</th>
-                  <th>HCA</th>
-                  <th>Signal</th>
-                </tr>
-              </thead>
-              <tbody id="zip-risk-body"></tbody>
-            </table>
-          </div>
-        </article>
-      </div>
-      <div class="market-grid">
-        <article class="analysis-panel">
-          <div class="panel-head">
-            <h2>Services Where AH And Competitors Both Appear</h2>
-            <span class="result-count" id="shared-footprint-count"></span>
-          </div>
-          <p class="muted">Same ZIP + specialty where AH and at least one competitor both have a listed location or department.</p>
-          <div class="table-wrap">
-            <table class="compact-table">
-              <thead>
-                <tr>
-                  <th>ZIP / Specialty</th>
-                  <th>Shared With</th>
-                  <th>AH</th>
-                  <th>Competitor</th>
-                  <th>Signal</th>
-                </tr>
-              </thead>
-              <tbody id="shared-footprint-body"></tbody>
-            </table>
-          </div>
-        </article>
-        <article class="analysis-panel">
-          <div class="panel-head">
-            <h2>Shared Service Lines</h2>
-            <span class="result-count">Top 12</span>
-          </div>
-          <p class="muted">Specialties where AH and competitors both appear in the same Orlando-market ZIPs.</p>
-          <div class="table-wrap">
-            <table class="compact-table">
-              <thead>
-                <tr>
-                  <th>Specialty</th>
-                  <th>Shared Rows</th>
-                  <th>OH ZIPs</th>
-                  <th>HCA ZIPs</th>
-                  <th>Competitor Depts</th>
-                </tr>
-              </thead>
-              <tbody id="shared-specialty-body"></tbody>
-            </table>
-          </div>
-        </article>
       </div>
       ${renderNetworkSpecialtyCoverage(publicAccessData)}
     </section>
       </div>
-      <aside class="exec-rail" aria-label="Current dashboard lens">
-        <h2>Current View</h2>
-        <div class="rail-stat">
-          <span>Current lens</span>
-          <strong id="rail-lens">All Orlando Market</strong>
-        </div>
-        <div class="rail-stat">
-          <span>Competitor-only matches</span>
-          <strong id="rail-gap-count">0</strong>
-        </div>
-        <div class="rail-stat">
-          <span>Top service line</span>
-          <strong id="rail-top-exposure">n/a</strong>
-        </div>
-        <div class="rail-stat">
-          <span>Next drilldown</span>
-          <strong id="rail-next-drill">Select a bar</strong>
-        </div>
-        <article class="chart-card">
-          <h3>Mini Signal</h3>
-          <div class="rail-mini-chart" id="rail-mini-chart"></div>
-        </article>
-        <button class="filter-chip clear" type="button" id="clear-market-filters">Reset Filters</button>
-      </aside>
     </div>
   </main>
   <footer>
@@ -1996,36 +2059,59 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       generatedDate.getUTCMonth(),
       generatedDate.getUTCDate()
     );
+    const comparisonHorizonDays = payload.publicAccessData?.comparisonHorizonDays || ${EXPANDED_COMPARISON_DAYS};
+    const comparisonWindowLabel = "up to " + comparisonHorizonDays + " days where captured";
+    const isFloridaAccessScope = String(payload.publicAccessData?.dashboardScope || "").toLowerCase().includes("florida");
     const regionDefinitions = [
       {
-        id: "north_orlando",
-        name: "Seminole / North Orlando [327]",
-        prefixes: ["327"],
+        id: "north_florida",
+        name: "North Florida",
+        prefixes: ["320", "321", "322", "323", "324", "325", "326", "344"],
         color: "#8bb8e8",
-        summary: "Seminole and north-Orlando ZIPs, including Lake Mary, Sanford, Oviedo, Altamonte Springs, and nearby specialty corridors.",
-        healthSystems: ["Orlando Health", "HCA Florida Healthcare", "HCA Florida Lake Mary", "Nemours Children's Health"],
-        specialtyCompetitors: ["Cardiology", "Primary care", "General surgery", "ENT", "Urology"],
-        ambulatoryCompetitors: ["HCA CareNow", "GuideWell Emergency Doctors", "CVS MinuteClinic", "local primary care groups"]
+        summary: "Jacksonville, Panhandle, Gainesville, Ocala, and other north Florida capture ZIPs.",
+        healthSystems: ["AdventHealth captured rows", "HCA Florida booking-signal rows"],
+        specialtyCompetitors: ["Family medicine", "Cardiology", "Orthopedics", "Pediatrics", "Urology"],
+        ambulatoryCompetitors: ["HCA Florida", "regional medical groups", "urgent care and retail assets"]
       },
       {
-        id: "orlando_core",
-        name: "Orlando Core [328]",
-        prefixes: ["328"],
+        id: "central_florida",
+        name: "Central Florida / Orlando",
+        prefixes: ["327", "328", "329", "338", "347"],
         color: "#f7c873",
-        summary: "Core Orlando ZIPs with downtown, hospital-based, pediatric, and specialty-care locations.",
-        healthSystems: ["Orlando Health", "AdventHealth", "Nemours Children's Health", "GuideWell / Florida Blue-owned care assets"],
-        specialtyCompetitors: ["Orlando Health Cancer Institute", "Orlando Health Jewett Orthopedic Institute", "Arnold Palmer / Winnie Palmer", "Digestive health"],
+        summary: "Orlando, Seminole, Space Coast, Osceola, Lake, Polk, and nearby central Florida capture ZIPs.",
+        healthSystems: ["AdventHealth", "Orlando Health network", "HCA Florida", "Nemours Children's Health"],
+        specialtyCompetitors: ["Lab", "Pediatrics", "Family / Internal Medicine", "Cardiology", "Surgery"],
         ambulatoryCompetitors: ["GuideWell Emergency Doctors", "CVS MinuteClinic", "Optum", "CenterWell / Humana"]
       },
       {
-        id: "west_south",
-        name: "West and South Orlando [347]",
-        prefixes: ["347"],
+        id: "tampa_bay",
+        name: "Tampa Bay / West Central",
+        prefixes: ["335", "336", "337", "346"],
         color: "#f29f67",
-        summary: "West and south Orlando ZIPs, including Kissimmee, Clermont, Winter Garden, Ocoee, and fast-growth access corridors.",
-        healthSystems: ["Orlando Health", "HCA Florida Osceola", "HCA Florida Healthcare", "Nemours Children's Health"],
-        specialtyCompetitors: ["Orthopedics", "OB-GYN", "General surgery", "Cardiology", "Family medicine"],
-        ambulatoryCompetitors: ["HCA CareNow", "CVS MinuteClinic", "Optum", "retail and urgent care assets"]
+        summary: "Tampa, St. Petersburg, Clearwater, Pasco, Hernando, and west-central capture ZIPs.",
+        healthSystems: ["Orlando Health network", "HCA Florida", "Florida Medical Clinic Orlando Health"],
+        specialtyCompetitors: ["Cardiology", "Lab", "Family medicine", "Pediatrics"],
+        ambulatoryCompetitors: ["Florida Medical Clinic", "HCA Florida", "urgent care and retail assets"]
+      },
+      {
+        id: "southwest_florida",
+        name: "Southwest Florida",
+        prefixes: ["339", "341", "342"],
+        color: "#a5d6a7",
+        summary: "Sarasota, Fort Myers, Naples, Cape Coral, and southwest Florida capture ZIPs.",
+        healthSystems: ["HCA Florida booking-signal rows", "regional medical groups"],
+        specialtyCompetitors: ["Primary care", "Cardiology", "Orthopedics", "OB-GYN"],
+        ambulatoryCompetitors: ["HCA Florida", "urgent care and retail assets"]
+      },
+      {
+        id: "south_florida",
+        name: "South Florida / Southeast",
+        prefixes: ["330", "331", "333", "334", "349"],
+        color: "#c7a7e8",
+        summary: "Miami-Dade, Broward, Palm Beach, Treasure Coast, and southeast Florida capture ZIPs.",
+        healthSystems: ["HCA Florida booking-signal rows", "regional medical groups"],
+        specialtyCompetitors: ["Cardiology", "Surgery", "Pediatrics", "Urology"],
+        ambulatoryCompetitors: ["HCA Florida", "urgent care and retail assets"]
       }
     ];
     const regionById = new Map(regionDefinitions.map((region) => [region.id, region]));
@@ -2035,16 +2121,21 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       sort: "slotCount",
       activePage: "market",
       selectedSpecialty: "",
+      calendarDate: "",
+      calendarSpecialty: "all",
+      specialtyCalendarMonth: "",
+      specialtyCalendarFilter: "all",
+      specialtyCalendarFocusDate: "",
+      specialtyCalendarFocusSpecialty: "",
       marketQuery: "",
       marketSystem: "all",
       marketRegion: "all",
       marketZip: "all",
+      mapMode: "appointment",
       marketPriority: "all",
       marketSpecialty: "all",
       marketSort: "score",
-      selectedOpportunityKey: payload.marketAnalysis?.opportunities?.[0]
-        ? opportunityKey(payload.marketAnalysis.opportunities[0])
-        : ""
+      selectedOpportunityKey: ""
     };
 
     const statusLabels = {
@@ -2078,6 +2169,16 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       detailBody: document.getElementById("detail-body"),
       accessSlotSupplyChart: document.getElementById("access-slot-supply-chart"),
       accessSlotSupplyCount: document.getElementById("access-slot-supply-count"),
+      calendarDate: document.getElementById("calendar-date"),
+      calendarSpecialty: document.getElementById("calendar-specialty"),
+      appointmentCalendar: document.getElementById("appointment-calendar"),
+      calendarSlots: document.getElementById("calendar-slots"),
+      calendarCount: document.getElementById("calendar-count"),
+      specialtyCalendarMonth: document.getElementById("specialty-calendar-month"),
+      specialtyCalendarFilter: document.getElementById("specialty-calendar-filter"),
+      specialtyCalendarGrid: document.getElementById("specialty-calendar-grid"),
+      specialtyCalendarDetail: document.getElementById("specialty-calendar-detail"),
+      specialtyCalendarCount: document.getElementById("specialty-calendar-count"),
       activeFilterChips: document.getElementById("active-filter-chips"),
       execHighGaps: document.getElementById("exec-high-gaps"),
       execCentralGaps: document.getElementById("exec-central-gaps"),
@@ -2102,12 +2203,14 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       marketSort: document.getElementById("market-sort"),
       mapHoverCard: document.getElementById("map-hover-card"),
       mapLegend: document.getElementById("map-legend"),
+      mapModeButtons: Array.from(document.querySelectorAll(".map-mode")),
       regionTitle: document.getElementById("region-title"),
       regionSummary: document.getElementById("region-summary"),
       regionCount: document.getElementById("region-count"),
       regionHealthSystems: document.getElementById("region-health-systems"),
       regionSpecialtyCompetitors: document.getElementById("region-specialty-competitors"),
       regionAmbulatoryCompetitors: document.getElementById("region-ambulatory-competitors"),
+      regionZipCount: document.getElementById("region-zip-count"),
       regionZipCloud: document.getElementById("region-zip-cloud"),
       marketMetrics: {
         rows: document.getElementById("market-rows"),
@@ -2149,9 +2252,8 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
     els.dataStatus.textContent = payload.dataStatus.label;
     els.footerNote.textContent = payload.dataStatus.footer;
     els.marketSource.textContent = payload.publicAccessData?.fairComparisonRecords?.length
-      ? "Clean ${FAIR_COMPARISON_DAYS}-day master"
+      ? "Current " + comparisonHorizonDays + "-day master"
       : "No clean comparison data";
-    initializeRegionControls();
 
     els.search.addEventListener("input", (event) => {
       state.query = event.target.value.trim().toLowerCase();
@@ -2165,17 +2267,41 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       });
     });
 
+    initializeRegionControls();
+
     els.sort.addEventListener("change", (event) => {
       state.sort = event.target.value;
       render();
     });
 
-    els.marketSearch.addEventListener("input", (event) => {
+    els.calendarDate.addEventListener("change", (event) => {
+      state.calendarDate = event.target.value;
+      render();
+    });
+
+    els.calendarSpecialty.addEventListener("change", (event) => {
+      state.calendarSpecialty = event.target.value;
+      render();
+    });
+
+    els.specialtyCalendarMonth.addEventListener("change", (event) => {
+      state.specialtyCalendarMonth = event.target.value;
+      state.specialtyCalendarFocusDate = "";
+      render();
+    });
+
+    els.specialtyCalendarFilter.addEventListener("change", (event) => {
+      state.specialtyCalendarFilter = event.target.value;
+      state.specialtyCalendarFocusSpecialty = "";
+      render();
+    });
+
+    els.marketSearch?.addEventListener("input", (event) => {
       state.marketQuery = event.target.value.trim().toLowerCase();
       render();
     });
 
-    els.marketSystem.addEventListener("change", (event) => {
+    els.marketSystem?.addEventListener("change", (event) => {
       state.marketSystem = event.target.value;
       render();
     });
@@ -2191,7 +2317,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       render();
     });
 
-    els.marketSort.addEventListener("change", (event) => {
+    els.marketSort?.addEventListener("change", (event) => {
       state.marketSort = event.target.value;
       render();
     });
@@ -2202,7 +2328,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       });
     });
 
-    els.clearMarketFilters.addEventListener("click", () => {
+    els.clearMarketFilters?.addEventListener("click", () => {
       resetMarketFilters();
       render();
     });
@@ -2218,10 +2344,11 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
     });
 
     function initializeRegionControls() {
-      els.marketRegion.innerHTML = '<option value="all">All Orlando Market</option>'
+      const allRegionLabel = isFloridaAccessScope ? "All Captured Florida" : "All Orlando Market";
+      els.marketRegion.innerHTML = '<option value="all">' + escapeHtml(allRegionLabel) + '</option>'
         + regionDefinitions.map((region) => '<option value="' + escapeAttr(region.id) + '">' + escapeHtml(region.name) + '</option>').join("");
 
-      els.mapLegend.innerHTML = '<button class="legend-button" type="button" data-region="all" aria-pressed="true"><span class="legend-swatch" style="background:#c7ced8"></span>All Orlando Market</button>'
+    els.mapLegend.innerHTML = '<button class="legend-button" type="button" data-region="all" aria-pressed="true"><span class="legend-swatch" style="background:#c7ced8"></span>' + escapeHtml(allRegionLabel) + '</button>'
         + regionDefinitions.map((region) => {
           return '<button class="legend-button" type="button" data-region="' + escapeAttr(region.id) + '" aria-pressed="false">'
             + '<span class="legend-swatch" style="background:' + escapeAttr(region.color) + '"></span>'
@@ -2244,6 +2371,13 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         });
         shape.addEventListener("mouseleave", () => {
           els.mapHoverCard.classList.remove("visible");
+        });
+      });
+
+      els.mapModeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          state.mapMode = button.dataset.mapMode;
+          render();
         });
       });
     }
@@ -2289,11 +2423,17 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       state.marketPriority = "all";
       state.marketSpecialty = "all";
       state.marketSort = "score";
-      els.marketSearch.value = "";
-      els.marketSystem.value = "all";
+      if (els.marketSearch) {
+        els.marketSearch.value = "";
+      }
+      if (els.marketSystem) {
+        els.marketSystem.value = "all";
+      }
       els.marketRegion.value = "all";
       els.marketZip.value = "all";
-      els.marketSort.value = "score";
+      if (els.marketSort) {
+        els.marketSort.value = "score";
+      }
     }
 
     function render() {
@@ -2305,6 +2445,8 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
 
       renderMetrics(rows);
       renderAccessSlotSupply(rows);
+      renderAppointmentCalendar();
+      renderSpecialtyAvailabilityCalendar();
       renderTable(rows);
       renderDetails();
       renderRegionMap();
@@ -2377,7 +2519,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
     function buildSlotSpecialtyRows(slotRows) {
       const groups = new Map();
       for (const slot of slotRows) {
-        const specialty = String(slot.specialty || "Unknown").trim() || "Unknown";
+        const specialty = comparisonSpecialtyName(slot.specialty);
         if (!groups.has(specialty)) {
           groups.set(specialty, {
             specialty,
@@ -2405,6 +2547,8 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         const accessPosition = hasAh && hasOh ? "both_systems" : hasAh ? "ah_only" : "oh_only";
         const deltaDays = hasAh && hasOh ? slotDateDeltaDays(ohThird, ahThird) : null;
         const allSlots = sortedSlots([...ahSlots, ...ohSlots]);
+        const ahCaptureIssue = captureIssueFor("AdventHealth", group.specialty);
+        const ohCaptureIssue = captureIssueFor("Orlando Health", group.specialty);
 
         return {
           specialty: group.specialty,
@@ -2420,10 +2564,12 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
           oh_earliest_slot: ohSlots[0] || null,
           ah_third_slot: ahThird,
           oh_third_slot: ohThird,
+          ah_capture_issue: ahCaptureIssue,
+          oh_capture_issue: ohCaptureIssue,
           earliest_slot: allSlots[0] || null,
           ah_slots: ahSlots,
           oh_slots: ohSlots,
-          readout: slotCoverageReadout(group.specialty, accessPosition, deltaDays),
+          readout: slotCoverageReadout(group.specialty, accessPosition, deltaDays, ahCaptureIssue, ohCaptureIssue),
           searchText: [...ahSlots, ...ohSlots].map((slot) => [
             normalizedSystem(slot),
             slot.providerName,
@@ -2437,8 +2583,25 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       });
     }
 
+    function captureIssueFor(system, specialty) {
+      return (payload.publicAccessData?.captureIssueRows || [])
+        .find((row) => normalizedSystem(row) === system && comparisonSpecialtyName(row.specialty) === specialty) || null;
+    }
+
     function sortedSlots(slots) {
       return [...slots].sort(compareSlotTime);
+    }
+
+    function comparisonSpecialtyName(value) {
+      const specialty = String(value || "Unknown").trim() || "Unknown";
+      const normalized = specialty.toLowerCase().replaceAll("&", "and");
+      if (normalized.includes("family and internal") || normalized === "family medicine" || normalized === "internal medicine") {
+        return "Family / Internal Medicine";
+      }
+      if (normalized.includes("orthopedic") || normalized.includes("orthopaedic")) {
+        return "Orthopedics";
+      }
+      return specialty;
     }
 
     function nthSlot(slots, number) {
@@ -2448,12 +2611,18 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       return slots[Math.min(slots.length - 1, number - 1)];
     }
 
-    function slotCoverageReadout(specialty, status, deltaDays) {
+    function slotCoverageReadout(specialty, status, deltaDays, ahCaptureIssue, ohCaptureIssue) {
       if (status === "ah_only") {
-        return "For " + specialty + ", AH has real online slots captured; Orlando Health has no slots captured in this 13-day file.";
+        if (ohCaptureIssue) {
+          return "For " + specialty + ", AH has real online slots captured; OH has no validated slot rows because its public flow returned " + issueLabel(ohCaptureIssue) + ". Treat OH as not captured, not necessarily unavailable.";
+        }
+        return "For " + specialty + ", AH has real online slots captured; Orlando Health has no validated slots in the current comparison file.";
       }
       if (status === "oh_only") {
-        return "For " + specialty + ", Orlando Health has real online slots captured; AH has no slots captured in this 13-day file.";
+        if (ahCaptureIssue) {
+          return "For " + specialty + ", Orlando Health has real online slots captured; AH has no validated slot rows because its public flow returned " + issueLabel(ahCaptureIssue) + ". Treat AH as not captured, not necessarily unavailable.";
+        }
+        return "For " + specialty + ", Orlando Health has real online slots captured; AH has no validated slots in the current comparison file.";
       }
       if (deltaDays == null) {
         return "Both systems have captured slots; timing needs review.";
@@ -2465,6 +2634,10 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         return "Both systems have slots; AH's 3rd listed slot is " + deltaDays + " days earlier.";
       }
       return "Both systems have slots; their 3rd listed slot dates are within 3 days.";
+    }
+
+    function issueLabel(issue) {
+      return [issue.status, issue.stopMessage].filter(Boolean).join(" / ") || "a capture issue";
     }
 
     function legacyReadout(row) {
@@ -2540,6 +2713,267 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       });
     }
 
+    function allAppointmentSlots() {
+      const rows = appointmentAccessRows();
+      return rows.flatMap((row) => [
+        ...row.ah_slots.map((slot) => ({ ...slot, systemLabel: "AdventHealth", specialtyGroup: row.specialty })),
+        ...row.oh_slots.map((slot) => ({ ...slot, systemLabel: "Orlando Health", specialtyGroup: row.specialty }))
+      ]).filter((slot) => slotDateKey(slot));
+    }
+
+    function renderAppointmentCalendar() {
+      const allSlots = allAppointmentSlots();
+      const specialties = uniqueValues(allSlots, (slot) => slot.specialtyGroup).sort();
+      if (!state.calendarSpecialty || (state.calendarSpecialty !== "all" && !specialties.includes(state.calendarSpecialty))) {
+        state.calendarSpecialty = "all";
+      }
+      const specialtySlots = state.calendarSpecialty === "all"
+        ? allSlots
+        : allSlots.filter((slot) => slot.specialtyGroup === state.calendarSpecialty);
+      const dateKeys = uniqueValues(specialtySlots, slotDateKey).sort();
+      if (!state.calendarDate) {
+        state.calendarDate = dateKeys[0] || "";
+      }
+      els.calendarSpecialty.innerHTML = '<option value="all">All specialties</option>'
+        + specialties.map((specialty) => '<option value="' + escapeAttr(specialty) + '">' + escapeHtml(specialty) + '</option>').join("");
+      els.calendarSpecialty.value = state.calendarSpecialty;
+      els.calendarDate.value = state.calendarDate;
+      els.calendarDate.min = dateKeys[0] || "";
+      els.calendarDate.max = dateKeys[dateKeys.length - 1] || "";
+
+      const monthAnchor = state.calendarDate || dateKeys[0];
+      const days = calendarDaysFor(monthAnchor);
+      els.appointmentCalendar.innerHTML = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        .map((day) => '<div class="calendar-weekday">' + day + '</div>').join("")
+        + days.map((key) => calendarDayButton(key, specialtySlots)).join("");
+      els.appointmentCalendar.querySelectorAll("[data-calendar-day]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.calendarDate = button.dataset.calendarDay;
+          render();
+        });
+      });
+
+      const selectedSlots = specialtySlots
+        .filter((slot) => slotDateKey(slot) === state.calendarDate)
+        .sort(compareSlotTime)
+        .slice(0, 80);
+      els.calendarCount.textContent = selectedSlots.length
+        ? formatNumber(selectedSlots.length) + " slots on " + displayIsoDate(state.calendarDate)
+        : "No slots on selected date";
+      els.calendarSlots.innerHTML = selectedSlots.map(calendarSlotCard).join("")
+        || '<div class="empty">No captured AH/OH appointment slots for this date and specialty filter.</div>';
+    }
+
+    function renderSpecialtyAvailabilityCalendar() {
+      const allSlots = allAppointmentSlots();
+      const specialties = uniqueValues(allSlots, (slot) => slot.specialtyGroup).sort();
+      if (!state.specialtyCalendarFilter || (state.specialtyCalendarFilter !== "all" && !specialties.includes(state.specialtyCalendarFilter))) {
+        state.specialtyCalendarFilter = "all";
+      }
+
+      const allDateKeys = uniqueValues(allSlots, slotDateKey).sort();
+      if (!state.specialtyCalendarMonth) {
+        state.specialtyCalendarMonth = (state.calendarDate || allDateKeys[0] || isoDateKey(new Date())).slice(0, 7);
+      }
+
+      const monthDays = monthDaysFor(state.specialtyCalendarMonth);
+      const monthDaySet = new Set(monthDays);
+      const monthSlots = allSlots.filter((slot) => monthDaySet.has(slotDateKey(slot)));
+      const activeSpecialties = specialties
+        .filter((specialty) => state.specialtyCalendarFilter === "all" || specialty === state.specialtyCalendarFilter)
+        .map((specialty) => {
+          const slots = monthSlots.filter((slot) => slot.specialtyGroup === specialty);
+          return { specialty, slots };
+        })
+        .filter((row) => state.specialtyCalendarFilter !== "all" || row.slots.length > 0)
+        .sort((left, right) => right.slots.length - left.slots.length || left.specialty.localeCompare(right.specialty));
+
+      if (!state.specialtyCalendarFocusDate || !monthDaySet.has(state.specialtyCalendarFocusDate)) {
+        state.specialtyCalendarFocusDate = slotDateKey(monthSlots[0]) || monthDays[0] || "";
+      }
+      if (state.specialtyCalendarFilter !== "all") {
+        state.specialtyCalendarFocusSpecialty = state.specialtyCalendarFilter;
+      }
+      if (!state.specialtyCalendarFocusSpecialty || !activeSpecialties.some((row) => row.specialty === state.specialtyCalendarFocusSpecialty)) {
+        state.specialtyCalendarFocusSpecialty = activeSpecialties[0]?.specialty || "";
+      }
+
+      els.specialtyCalendarMonth.value = state.specialtyCalendarMonth;
+      els.specialtyCalendarFilter.innerHTML = '<option value="all">All specialties with slots this month</option>'
+        + specialties.map((specialty) => '<option value="' + escapeAttr(specialty) + '">' + escapeHtml(specialty) + '</option>').join("");
+      els.specialtyCalendarFilter.value = state.specialtyCalendarFilter;
+      els.specialtyCalendarCount.textContent = activeSpecialties.length
+        ? formatNumber(activeSpecialties.length) + " specialties | " + formatNumber(monthSlots.length) + " slots in " + displayMonth(state.specialtyCalendarMonth)
+        : "No captured AH/OH slots in " + displayMonth(state.specialtyCalendarMonth);
+
+      els.specialtyCalendarGrid.style.setProperty("--specialty-date-cols", Math.max(1, monthDays.length));
+      const header = '<div class="specialty-calendar-corner">Specialty</div>'
+        + monthDays.map((dateKey) => {
+          const date = new Date(dateKey + "T00:00:00Z");
+          const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(date);
+          return '<div class="specialty-calendar-header">' + escapeHtml(String(Number(dateKey.slice(-2)))) + '<small>' + escapeHtml(weekday) + '</small></div>';
+        }).join("");
+      const rowsHtml = activeSpecialties.map((row) => {
+        const label = '<div class="specialty-calendar-label"><span>' + escapeHtml(row.specialty) + '</span><small>' + escapeHtml(formatNumber(row.slots.length)) + ' slots this month</small></div>';
+        const cells = monthDays.map((dateKey) => specialtyCalendarCell(row.specialty, dateKey, row.slots)).join("");
+        return label + cells;
+      }).join("");
+      els.specialtyCalendarGrid.innerHTML = activeSpecialties.length
+        ? header + rowsHtml
+        : '<div class="empty">No captured AH/OH appointment slots for this month.</div>';
+
+      els.specialtyCalendarGrid.querySelectorAll("[data-specialty-calendar-date]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.specialtyCalendarFocusDate = button.dataset.specialtyCalendarDate;
+          state.specialtyCalendarFocusSpecialty = button.dataset.specialtyCalendarSpecialty;
+          render();
+        });
+      });
+
+      const selectedSlots = monthSlots
+        .filter((slot) => slotDateKey(slot) === state.specialtyCalendarFocusDate)
+        .filter((slot) => !state.specialtyCalendarFocusSpecialty || slot.specialtyGroup === state.specialtyCalendarFocusSpecialty)
+        .sort(compareSlotTime)
+        .slice(0, 80);
+      const selectedTitle = [state.specialtyCalendarFocusSpecialty, displayIsoDate(state.specialtyCalendarFocusDate)].filter(Boolean).join(" | ");
+      els.specialtyCalendarDetail.innerHTML = selectedSlots.length
+        ? '<div class="muted"><strong>' + escapeHtml(selectedTitle) + '</strong> | ' + escapeHtml(formatNetworkAvailability(selectedSlots)) + '</div>' + selectedSlots.map(calendarSlotCard).join("")
+        : '<div class="empty">No captured AH/OH appointment slots for the selected specialty and date.</div>';
+    }
+
+    function specialtyCalendarCell(specialty, dateKey, specialtySlots) {
+      const daySlots = specialtySlots.filter((slot) => slotDateKey(slot) === dateKey);
+      const ahCount = daySlots.filter((slot) => slotSystem(slot) === "AdventHealth").length;
+      const ohCount = daySlots.filter((slot) => slotSystem(slot) === "Orlando Health").length;
+      const status = specialtyCalendarStatus(ahCount, ohCount);
+      const selected = specialty === state.specialtyCalendarFocusSpecialty && dateKey === state.specialtyCalendarFocusDate;
+      const tag = daySlots.length ? "button" : "div";
+      const attrs = daySlots.length
+        ? ' type="button" data-specialty-calendar-date="' + escapeAttr(dateKey) + '" data-specialty-calendar-specialty="' + escapeAttr(specialty) + '"'
+        : "";
+      return '<' + tag + ' class="specialty-calendar-cell ' + escapeAttr(specialtyCalendarClass(ahCount, ohCount)) + (selected ? ' selected' : '') + '"' + attrs + '>'
+        + '<span class="specialty-calendar-status">' + escapeHtml(status) + '</span>'
+        + '<span>AH ' + escapeHtml(formatNumber(ahCount)) + ' | OH ' + escapeHtml(formatNumber(ohCount)) + '</span>'
+        + '</' + tag + '>';
+    }
+
+    function specialtyCalendarStatus(ahCount, ohCount) {
+      if (ahCount && ohCount) {
+        return "Both";
+      }
+      if (ahCount) {
+        return "AH";
+      }
+      if (ohCount) {
+        return "OH";
+      }
+      return "None";
+    }
+
+    function specialtyCalendarClass(ahCount, ohCount) {
+      if (ahCount && ohCount) {
+        return "has-slots both";
+      }
+      if (ahCount) {
+        return "has-slots ah-only";
+      }
+      if (ohCount) {
+        return "has-slots oh-only";
+      }
+      return "no-slots";
+    }
+
+    function formatNetworkAvailability(slots) {
+      const ahCount = slots.filter((slot) => slotSystem(slot) === "AdventHealth").length;
+      const ohCount = slots.filter((slot) => slotSystem(slot) === "Orlando Health").length;
+      return "Available networks: " + specialtyCalendarStatus(ahCount, ohCount) + " (AH " + formatNumber(ahCount) + ", OH " + formatNumber(ohCount) + ")";
+    }
+
+    function slotSystem(slot) {
+      return slot.systemLabel || normalizedSystem(slot);
+    }
+
+    function monthDaysFor(monthKey) {
+      if (!monthKey) {
+        return [];
+      }
+      const parts = monthKey.split("-").map(Number);
+      const year = parts[0];
+      const monthIndex = (parts[1] || 1) - 1;
+      const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+      return Array.from({ length: daysInMonth }, (_, index) => isoDateKey(new Date(Date.UTC(year, monthIndex, index + 1))));
+    }
+
+    function displayMonth(monthKey) {
+      if (!monthKey) {
+        return "selected month";
+      }
+      return new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
+        .format(new Date(monthKey + "-01T00:00:00Z"));
+    }
+
+    function calendarDaysFor(dateKey) {
+      if (!dateKey) {
+        return [];
+      }
+      const date = new Date(dateKey + "T00:00:00Z");
+      const first = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+      const start = new Date(first);
+      start.setUTCDate(first.getUTCDate() - first.getUTCDay());
+      return Array.from({ length: 42 }, (_, index) => {
+        const day = new Date(start);
+        day.setUTCDate(start.getUTCDate() + index);
+        return isoDateKey(day);
+      });
+    }
+
+    function calendarDayButton(dateKey, slots) {
+      const daySlots = slots.filter((slot) => slotDateKey(slot) === dateKey);
+      const ahCount = daySlots.filter((slot) => normalizedSystem(slot) === "AdventHealth" || slot.systemLabel === "AdventHealth").length;
+      const ohCount = daySlots.filter((slot) => normalizedSystem(slot) === "Orlando Health" || slot.systemLabel === "Orlando Health").length;
+      const selected = dateKey === state.calendarDate;
+      const hasSlots = daySlots.length > 0;
+      return '<button class="calendar-day' + (hasSlots ? ' has-slots' : '') + '" type="button" data-calendar-day="' + escapeAttr(dateKey) + '" aria-pressed="' + String(selected) + '">'
+        + '<span class="calendar-date">' + escapeHtml(String(Number(dateKey.slice(-2)))) + '</span>'
+        + '<span class="calendar-counts">'
+        + '<span>AH ' + escapeHtml(formatNumber(ahCount)) + '</span>'
+        + '<span>OH ' + escapeHtml(formatNumber(ohCount)) + '</span>'
+        + '</span>'
+        + '</button>';
+    }
+
+    function calendarSlotCard(slot) {
+      return '<article class="daily-slot-card">'
+        + '<strong>' + escapeHtml([slot.systemLabel || normalizedSystem(slot), slot.timeString || "", slot.specialtyGroup || slot.specialty].filter(Boolean).join(" | ")) + '</strong>'
+        + '<div class="muted">' + escapeHtml(slot.providerName || "Unknown provider") + '</div>'
+        + '<div class="muted">' + escapeHtml([slot.locationName, slot.city, slot.zip].filter(Boolean).join(" | ")) + '</div>'
+        + '</article>';
+    }
+
+    function slotDateKey(slot) {
+      const dateOnlyTime = Date.parse(String(slot?.dateString || "").trim());
+      if (Number.isFinite(dateOnlyTime)) {
+        return isoDateKey(new Date(dateOnlyTime));
+      }
+      const time = slotDayTimestamp(slot);
+      if (!Number.isFinite(time)) {
+        return "";
+      }
+      return isoDateKey(new Date(time));
+    }
+
+    function isoDateKey(date) {
+      return date.toISOString().slice(0, 10);
+    }
+
+    function displayIsoDate(value) {
+      if (!value) {
+        return "n/a";
+      }
+      return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+        .format(new Date(value + "T00:00:00Z"));
+    }
+
     function renderTable(rows) {
       els.resultCount.textContent = rows.length === 1 ? "1 specialty" : rows.length + " specialties";
       els.emptyState.hidden = rows.length !== 0;
@@ -2567,10 +3001,10 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         <div class="detail-grid">
           \${detailStat("AH slot rows", formatNumber(row.ah_slot_count))}
           \${detailStat("OH slot rows", formatNumber(row.oh_slot_count))}
-          \${detailStat("AH earliest", displaySlotDate(row.ah_earliest_slot))}
-          \${detailStat("OH earliest", displaySlotDate(row.oh_earliest_slot))}
-          \${detailStat("AH 3rd slot", displaySlotDate(row.ah_third_slot))}
-          \${detailStat("OH 3rd slot", displaySlotDate(row.oh_third_slot))}
+          \${detailStat(row.ah_capture_issue && !row.ah_slot_count ? "AH earliest (not captured)" : "AH earliest", displaySlotDate(row.ah_earliest_slot))}
+          \${detailStat(row.oh_capture_issue && !row.oh_slot_count ? "OH earliest (not captured)" : "OH earliest", displaySlotDate(row.oh_earliest_slot))}
+          \${detailStat(row.ah_capture_issue && !row.ah_slot_count ? "AH 3rd slot (not captured)" : "AH 3rd slot", displaySlotDate(row.ah_third_slot))}
+          \${detailStat(row.oh_capture_issue && !row.oh_slot_count ? "OH 3rd slot (not captured)" : "OH 3rd slot", displaySlotDate(row.oh_third_slot))}
         </div>
         <div class="slot-mix-detail">
           <h2>AH vs OH Slot Mix</h2>
@@ -2580,16 +3014,23 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         <div>
           <h2>AdventHealth examples</h2>
           <div class="provider-list">
-            \${row.ah_slots.slice(0, 8).map(slotCard).join("") || '<div class="empty">No AH appointment slots captured for this specialty in this 13-day file.</div>'}
+            \${row.ah_slots.slice(0, 8).map(slotCard).join("") || emptySlotMessage("AH", row.ah_capture_issue)}
           </div>
         </div>
         <div>
           <h2>Orlando Health examples</h2>
           <div class="provider-list">
-            \${row.oh_slots.slice(0, 8).map(slotCard).join("") || '<div class="empty">No Orlando Health appointment slots captured for this specialty in this 13-day file.</div>'}
+            \${row.oh_slots.slice(0, 8).map(slotCard).join("") || emptySlotMessage("Orlando Health", row.oh_capture_issue)}
           </div>
         </div>
       \`;
+    }
+
+    function emptySlotMessage(system, issue) {
+      const message = issue
+        ? system + " has no validated rows here because the public capture returned " + issueLabel(issue) + ". This means not captured, not confirmed unavailable."
+        : "No " + system + " appointment slots captured for this specialty in the current comparison file.";
+      return '<div class="empty">' + escapeHtml(message) + '</div>';
     }
 
     function renderRegionMap() {
@@ -2610,6 +3051,9 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       els.mapLegend.querySelectorAll("[data-region]").forEach((button) => {
         button.setAttribute("aria-pressed", String(button.dataset.region === state.marketRegion));
       });
+      els.mapModeButtons.forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.mapMode === state.mapMode));
+      });
     }
 
     function populateZipDropdown() {
@@ -2626,14 +3070,24 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
     function renderRegionDetail() {
       const region = state.marketRegion === "all" ? null : regionById.get(state.marketRegion);
       const opportunities = opportunitiesForRegion(state.marketRegion);
-      const visibleZips = zipsForRegion(state.marketRegion).slice(0, 28);
+      const accessRows = mapRowsForRegion(state.marketRegion);
+      const systemRows = systemRowsForRegion(state.marketRegion);
+      const visibleZips = zipsForRegion(state.marketRegion);
+      const modeLabel = mapModeLabel(state.mapMode);
 
-      els.regionTitle.textContent = region?.name || "All Orlando Market";
-      els.regionSummary.textContent = region?.summary || "Orlando-market view across AH, Orlando Health, FMC/OH, and HCA ZIP-specialty rows.";
-      els.regionCount.textContent = formatNumber(opportunities.length) + " competitor-only matches";
-      renderList(els.regionHealthSystems, region?.healthSystems || topSystemSummary());
-      renderList(els.regionSpecialtyCompetitors, region?.specialtyCompetitors || ["Cancer", "Cardiovascular", "Children's / women's", "Orthopedics / spine", "Academic medicine"]);
-      renderList(els.regionAmbulatoryCompetitors, region?.ambulatoryCompetitors || ["HCA CareNow", "Optum", "CenterWell / Humana", "CVS MinuteClinic", "payer-owned care assets"]);
+      els.regionTitle.textContent = region?.name || (isFloridaAccessScope ? "All Captured Florida" : "All Orlando Market");
+      els.regionSummary.textContent = region?.summary || (isFloridaAccessScope
+        ? "Statewide current-master map. Change the lens to compare AH/OH appointments, total footprint, HCA booking signal, or shared system coverage."
+        : "Orlando-market view across AH, Orlando Health, FMC/OH, and HCA ZIP-specialty rows.");
+      els.regionCount.textContent = isFloridaAccessScope
+        ? formatNumber(accessRows.length) + " " + modeLabel.toLowerCase()
+        : formatNumber(opportunities.length) + " competitor-only matches";
+      renderList(els.regionHealthSystems, isFloridaAccessScope ? marketSystemSummary(systemRows, region) : (region?.healthSystems || topSystemSummary()));
+      renderList(els.regionSpecialtyCompetitors, isFloridaAccessScope ? topAccessSpecialties(accessRows) : (region?.specialtyCompetitors || ["Cancer", "Cardiovascular", "Children's / women's", "Orthopedics / spine", "Academic medicine"]));
+      renderList(els.regionAmbulatoryCompetitors, isFloridaAccessScope ? mapLensNotes(accessRows) : (region?.ambulatoryCompetitors || ["HCA CareNow", "Optum", "CenterWell / Humana", "CVS MinuteClinic", "payer-owned care assets"]));
+      els.regionZipCount.textContent = visibleZips.length
+        ? formatNumber(visibleZips.length) + " captured ZIPs in the selected map lens"
+        : "No captured ZIPs in the selected map lens";
       els.regionZipCloud.innerHTML = visibleZips.map((zip) => {
         return '<button class="zip-button" type="button" data-zip="' + escapeAttr(zip) + '" aria-pressed="' + String(zip === state.marketZip) + '">' + escapeHtml(zip) + '</button>';
       }).join("") || '<span class="muted">No ZIPs in current data.</span>';
@@ -2651,12 +3105,91 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         return;
       }
       const opportunities = opportunitiesForRegion(regionId);
+      const accessRows = mapRowsForRegion(regionId);
+      const systemRows = systemRowsForRegion(regionId);
       const zips = zipsForRegion(regionId).slice(0, 10);
       els.mapHoverCard.innerHTML =
         '<strong>' + escapeHtml(region.name) + '</strong>'
-        + '<div class="muted">' + escapeHtml(formatNumber(opportunities.length)) + ' competitor-only matches | ZIPs ' + escapeHtml(zips.join(", ") || "n/a") + '</div>'
-        + '<div class="systems">' + region.healthSystems.slice(0, 4).map(systemChip).join("") + '</div>';
+        + '<div class="muted">' + escapeHtml(isFloridaAccessScope ? formatNumber(accessRows.length) + ' ' + mapModeLabel(state.mapMode).toLowerCase() : formatNumber(opportunities.length) + ' competitor-only matches') + ' | ZIPs ' + escapeHtml(zips.join(", ") || "n/a") + '</div>'
+        + '<div class="systems">' + (isFloridaAccessScope ? marketSystemSummary(systemRows, region).slice(0, 4) : region.healthSystems.slice(0, 4)).map(systemChip).join("") + '</div>';
       els.mapHoverCard.classList.add("visible");
+    }
+
+    function systemRowsForRegion(regionId) {
+      const footprintRows = payload.publicAccessData?.mapFootprintRecords || [];
+      const appointmentRows = payload.publicAccessData?.fairComparisonRecords || [];
+      const sourceRows = footprintRows.length ? footprintRows : appointmentRows;
+      return sourceRows
+        .filter((row) => row.zip)
+        .filter((row) => regionId === "all" ? isOrlandoMarketZip(row.zip) : regionContainsZip(regionId, row.zip));
+    }
+
+    function mapRowsForRegion(regionId) {
+      return mapSourceRows()
+        .filter((row) => row.zip)
+        .filter((row) => regionId === "all" ? isOrlandoMarketZip(row.zip) : regionContainsZip(regionId, row.zip));
+    }
+
+    function mapSourceRows() {
+      const appointmentRows = payload.publicAccessData?.fairComparisonRecords || [];
+      const footprintRows = payload.publicAccessData?.mapFootprintRecords || [];
+      if (state.mapMode === "appointment") {
+        return appointmentRows;
+      }
+      if (state.mapMode === "hca") {
+        return footprintRows.filter((row) => normalizedSystem(row).toLowerCase().includes("hca"));
+      }
+      if (state.mapMode === "shared") {
+        return sharedMapRows(footprintRows);
+      }
+      return footprintRows.length ? footprintRows : appointmentRows;
+    }
+
+    function sharedMapRows(rows) {
+      const byZipSpecialty = new Map();
+      for (const row of rows) {
+        const key = [row.zip, comparisonSpecialtyName(row.specialty)].join("\u001f");
+        if (!byZipSpecialty.has(key)) {
+          byZipSpecialty.set(key, []);
+        }
+        byZipSpecialty.get(key).push(row);
+      }
+      const sharedKeys = new Set();
+      for (const [key, group] of byZipSpecialty.entries()) {
+        const systems = uniqueValues(group, normalizedSystem);
+        const hasAh = systems.includes("AdventHealth");
+        const hasCompetitor = systems.some((system) => system !== "AdventHealth");
+        if (hasAh && hasCompetitor) {
+          sharedKeys.add(key);
+        }
+      }
+      return rows.filter((row) => sharedKeys.has([row.zip, comparisonSpecialtyName(row.specialty)].join("\u001f")));
+    }
+
+    function mapModeLabel(mode) {
+      if (mode === "hca") {
+        return "HCA booking-signal rows";
+      }
+      if (mode === "shared") {
+        return "shared ZIP-specialty rows";
+      }
+      if (mode === "footprint") {
+        return "current-master footprint rows";
+      }
+      return "AH/OH appointment rows";
+    }
+
+    function mapLensNotes(rows) {
+      if (state.mapMode === "appointment") {
+        return ["Real dated AH/OH online appointments only", "HCA excluded from timing because no public slot times", "Window: " + comparisonWindowLabel];
+      }
+      if (state.mapMode === "hca") {
+        return ["HCA provider/location and booking-signal footprint", "Not appointment availability", "Use as competitor presence signal"];
+      }
+      if (state.mapMode === "shared") {
+        return ["ZIP + specialty where AH and another system both appear", "Useful for overlap and retention pressure", "Includes appointment and inventory footprint"];
+      }
+      return ["AH + OH appointment footprint plus HCA inventory", "One row per system, ZIP, and specialty", "Use for statewide service-line presence"];
     }
 
     function opportunitiesForRegion(regionId) {
@@ -2666,7 +3199,10 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
 
     function zipsForRegion(regionId) {
       const zips = new Set();
-      for (const row of payload.marketAnalysis?.opportunities || []) {
+      const sourceRows = isFloridaAccessScope
+        ? mapSourceRows().map((row) => ({ location_zip: row.zip }))
+        : (payload.marketAnalysis?.opportunities || []);
+      for (const row of sourceRows) {
         if (regionId === "all" ? isOrlandoMarketZip(row.location_zip) : regionContainsZip(regionId, row.location_zip)) {
           zips.add(row.location_zip);
         }
@@ -2694,43 +3230,74 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       return ["Orlando Health", "Florida Medical Clinic Orlando Health", "HCA Florida Healthcare", "Nemours Children's Health", "GuideWell / Florida Blue-owned care assets"];
     }
 
-    function renderMarketIntelligence() {
-      const market = payload.marketAnalysis;
-      if (!market) {
-        renderExecutiveEmpty();
-        Object.values(els.marketMetrics).forEach((item) => {
-          item.textContent = "0";
-        });
-        els.opportunityCount.textContent = "0 competitor-only matches";
-        els.opportunityList.innerHTML = "";
-        els.marketEmpty.hidden = false;
-        els.opportunityTitle.textContent = "Competitor-Only Service Detail";
-        els.opportunityPriority.innerHTML = "";
-        els.opportunityDetail.innerHTML = '<div class="empty">No imported market analysis found. Add reference analysis tables and run npm run demo.</div>';
-        els.footprintHeatmapCount.textContent = "0 cells";
-        els.footprintHeatmap.innerHTML = '<div class="muted">No footprint rows loaded.</div>';
-        els.specialtyRiskBody.innerHTML = "";
-        els.zipRiskBody.innerHTML = "";
-        els.sharedFootprintCount.textContent = "0 shared rows";
-        els.sharedFootprintBody.innerHTML = "";
-        els.sharedSpecialtyBody.innerHTML = "";
-        return;
-      }
+    function marketSystemSummary(rows, region) {
+      const counted = topWeightedCountRows(rows, normalizedSystem, 5)
+        .map((row) => displaySystemName(row.label) + " (" + formatNumber(row.value) + ")");
+      const context = (region?.healthSystems || topSystemSummary())
+        .filter((system) => !counted.some((value) => systemsMatch(value, system)));
+      return [...counted, ...context].slice(0, 7);
+    }
 
-      const opportunities = filteredOpportunities();
-      const sharedFootprints = filteredSharedFootprints();
-      renderExecutiveInsights(market, opportunities);
-      renderMarketMetrics(market, opportunities);
-      if (state.selectedOpportunityKey && !opportunities.some((row) => opportunityKey(row) === state.selectedOpportunityKey)) {
-        state.selectedOpportunityKey = opportunities[0] ? opportunityKey(opportunities[0]) : "";
+    function displaySystemName(value) {
+      const name = String(value || "").trim();
+      if (name.toLowerCase().includes("hca")) {
+        return "HCA Florida Healthcare";
       }
-      renderOpportunityList(opportunities);
-      renderOpportunityDetail();
-      renderSpecialtyRisk(specialtyRiskRows(opportunities).slice(0, 12));
-      renderZipRisk(zipRiskRows(opportunities).slice(0, 12));
-      renderFootprintHeatmap(opportunities, sharedFootprints);
-      renderSharedFootprints(sharedFootprints);
-      renderSharedSpecialties(sharedSpecialtyRows(sharedFootprints).slice(0, 12));
+      return name;
+    }
+
+    function systemsMatch(left, right) {
+      const a = canonicalSystemName(left);
+      const b = canonicalSystemName(right);
+      return Boolean(a && b && (a.includes(b) || b.includes(a)));
+    }
+
+    function canonicalSystemName(value) {
+      return String(value || "")
+        .replace(/[(][^)]*[)]/g, "")
+        .toLowerCase()
+        .replace(/network|healthcare|captured rows|booking-signal rows|regional medical groups/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+    function topWeightedCountRows(rows, keyFn, limit) {
+      const counts = new Map();
+      for (const row of rows) {
+        const label = keyFn(row);
+        if (!label) {
+          continue;
+        }
+        counts.set(label, (counts.get(label) || 0) + (Number(row.rowCount) || 1));
+      }
+      return [...counts.entries()]
+        .map(([label, value]) => ({ label, value }))
+        .sort((left, right) => right.value - left.value || left.label.localeCompare(right.label))
+        .slice(0, limit);
+    }
+
+    function topAccessSpecialties(rows) {
+      const values = topCountRows(rows, (row) => comparisonSpecialtyName(row.specialty), 7).map((row) => row.label + " (" + formatNumber(row.value) + ")");
+      return values.length ? values : ["No captured specialties in this region"];
+    }
+
+    function topCountRows(rows, keyFn, limit) {
+      const counts = new Map();
+      for (const row of rows) {
+        const label = keyFn(row);
+        if (!label) {
+          continue;
+        }
+        counts.set(label, (counts.get(label) || 0) + 1);
+      }
+      return [...counts.entries()]
+        .map(([label, value]) => ({ label, value }))
+        .sort((left, right) => right.value - left.value || left.label.localeCompare(right.label))
+        .slice(0, limit);
+    }
+
+    function renderMarketIntelligence() {
+      renderMarketMetrics(payload.marketAnalysis, []);
     }
 
     function renderExecutiveEmpty() {
@@ -2976,9 +3543,9 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       const adventRows = fairComparisonRows.filter((row) => normalizedSystem(row) === "AdventHealth");
       const orlandoRows = fairComparisonRows.filter((row) => normalizedSystem(row) === "Orlando Health");
       const supplyGap = orlandoRows.length - adventRows.length;
-      const slotSpecialties = uniqueValues(fairComparisonRows, (row) => row.specialty);
+      const slotSpecialties = uniqueValues(fairComparisonRows, (row) => comparisonSpecialtyName(row.specialty));
       const headToHeadSpecialties = slotSpecialties.filter((specialty) => {
-        const systems = uniqueValues(fairComparisonRows.filter((row) => row.specialty === specialty), normalizedSystem);
+        const systems = uniqueValues(fairComparisonRows.filter((row) => comparisonSpecialtyName(row.specialty) === specialty), normalizedSystem);
         return systems.includes("AdventHealth") && systems.includes("Orlando Health");
       });
 
@@ -2988,7 +3555,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       els.marketMetrics.live.textContent = formatSupplyGap(supplyGap);
       els.marketMetrics.specialties.textContent = formatNumber(fairComparisonRows.length ? headToHeadSpecialties.length : uniqueValues(sourceRows, (row) => row.specialty).length);
 
-      setText(els.marketMetricNotes.rows, "AH/OH slot rows in 13-day capture");
+      setText(els.marketMetricNotes.rows, "AH/OH slot rows " + comparisonWindowLabel);
       setText(els.marketMetricNotes.gapRows, "AH: " + formatShare(adventRows.length, fairComparisonRows.length));
       setText(els.marketMetricNotes.zips, "OH: " + formatShare(orlandoRows.length, fairComparisonRows.length));
       setText(els.marketMetricNotes.live, formatSupplyGapNote(adventRows.length, orlandoRows.length));
@@ -2996,12 +3563,12 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
         ? formatNumber(slotSpecialties.length) + " specialties have AH or OH slots total"
         : "Both-system specialties with appointment data");
 
-      setMetricConclusion(els.marketMetricCards.rows, "Conclusion: this is the total number of real dated appointment times found for AH and OH in the next ${FAIR_COMPARISON_DAYS} days. Treat it as the comparison sample, not total market demand.");
-      setMetricConclusion(els.marketMetricCards.gapRows, "Conclusion: this is how many AH appointment choices patients could find online in the next ${FAIR_COMPARISON_DAYS} days for the compared specialties.");
-      setMetricConclusion(els.marketMetricCards.zips, "Conclusion: this is how many Orlando Health appointment choices patients could find online in the same ${FAIR_COMPARISON_DAYS}-day period.");
+      setMetricConclusion(els.marketMetricCards.rows, "Conclusion: this is the total number of real dated appointment times found for AH and the Orlando Health network " + comparisonWindowLabel + ". Treat it as the comparison sample, not total market demand.");
+      setMetricConclusion(els.marketMetricCards.gapRows, "Conclusion: this is how many AH appointment choices patients could find online " + comparisonWindowLabel + " for the compared specialties.");
+      setMetricConclusion(els.marketMetricCards.zips, "Conclusion: this is how many Orlando Health network appointment choices patients could find online in the same current AH/OH comparison file.");
       setMetricConclusion(els.marketMetricCards.live, formatSupplyConclusion(adventRows.length, orlandoRows.length));
       setMetricConclusion(els.marketMetricCards.specialties, fairComparisonRows.length
-        ? "Conclusion: this is the count of specialties where both AH and Orlando Health have real dated slots in the same 13-day capture. " + formatNumber(slotSpecialties.length) + " specialties have at least one AH or OH slot total."
+        ? "Conclusion: this is the count of specialties where both AH and the Orlando Health network have real dated slots in the current AH/OH comparison file. " + formatNumber(slotSpecialties.length) + " specialties have at least one AH or OH slot total."
         : "Conclusion: these are the specialties with enough real appointment data to compare AH and OH. Specialties outside this count need separate validation.");
     }
 
@@ -3780,7 +4347,11 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
     }
 
     function normalizedSystem(row) {
-      return row.displaySystem || row.sourceSystem || row.system || "";
+      const system = row.displaySystem || row.sourceSystem || row.system || "";
+      if (String(system).includes("Orlando Health") || system === "FHV") {
+        return "Orlando Health";
+      }
+      return system;
     }
 
     function escapeHtml(value) {
@@ -3813,7 +4384,7 @@ function sourceConfidenceStrip() {
       <span class="source-score"></span>
       <div>
         <strong>Real appointment times</strong>
-        <small>Highest-confidence access signal: AH and Orlando Health dated public slots inside the same 13-day window.</small>
+        <small>Highest-confidence access signal: dated public slots; expanded views cap at the shared comparison horizon shown on the page.</small>
       </div>
     </div>
     <div class="source-card">
@@ -3845,14 +4416,59 @@ function slimPublicAccessPayload(publicAccessData) {
   if (!publicAccessData) {
     return null;
   }
-  const comparisonRows = publicAccessData.fairComparisonRecords
+  const comparisonRows = publicAccessData.expandedComparisonRecords
+    ?? publicAccessData.fairComparisonRecords
     ?? publicAccessData.dashboardComparisonSlots
     ?? [];
 
   return {
     dashboardScope: publicAccessData.dashboardScope,
     orlandoMasterFile: publicAccessData.orlandoMasterFile,
-    fairComparisonRecords: comparisonRows.map(slimAppointmentSlot)
+    expandedMasterFile: publicAccessData.expandedMasterFile,
+    floridaCurrentMasterFile: publicAccessData.floridaCurrentMasterFile,
+    floridaCurrentComparisonFile: publicAccessData.floridaCurrentComparisonFile,
+    floridaCurrentMapFootprintFile: publicAccessData.floridaCurrentMapFootprintFile,
+    comparisonHorizonDays: publicAccessData.comparisonHorizonDays,
+    expandedComparisonFile: publicAccessData.expandedComparisonFile,
+    ohExpandedScheduleSummaryFile: publicAccessData.ohExpandedScheduleSummaryFile,
+    ohExpandedScheduleSummaryRows: publicAccessData.ohExpandedScheduleSummaryRows ?? [],
+    captureIssueRows: captureIssueRows(publicAccessData),
+    fairComparisonRecords: comparisonRows.map(slimAppointmentSlot),
+    mapFootprintRecords: (publicAccessData.mapFootprintRecords ?? []).map(slimMapFootprintRecord)
+  };
+}
+
+function captureIssueRows(publicAccessData) {
+  return [
+    ...(publicAccessData.ahExpandedSlotRuns ?? []),
+    ...(publicAccessData.ohExpandedSlotRuns ?? [])
+  ]
+    .filter((row) => String(row.status ?? "") !== "slots_captured")
+    .map((row) => ({
+      system: row.system,
+      specialty: row.specialty,
+      appointmentType: row.appointmentType,
+      status: row.status,
+      stopMessage: row.stopMessage,
+      sourceDirectory: row.expandedSourceDirectory
+    }));
+}
+
+function slimMapFootprintRecord(row) {
+  return {
+    displaySystem: row.displaySystem,
+    specialty: row.specialty,
+    zip: row.zip,
+    city: row.city,
+    state: row.state,
+    dataRole: row.dataRole,
+    hasActualAppointmentTime: row.hasActualAppointmentTime,
+    appointmentComparisonEligible: row.appointmentComparisonEligible,
+    calendarOnWebsite: row.calendarOnWebsite,
+    rowCount: row.rowCount,
+    providerCount: row.providerCount,
+    locationCount: row.locationCount,
+    earliestDaysAhead: row.earliestDaysAhead
   };
 }
 
@@ -3874,6 +4490,9 @@ function slimAppointmentSlot(row) {
     dateString: row.dateString,
     timeString: row.timeString,
     timeZone: row.timeZone,
+    daysAhead: row.daysAhead,
+    appointmentType: row.appointmentType,
+    reasonForVisit: row.reasonForVisit,
     appointmentDateTimeUtc: row.appointmentDateTimeUtc,
     flowId: row.flowId
   };
@@ -3889,7 +4508,7 @@ function renderLiveInventory(liveCompetitorData) {
   const title = isPublicScheduling ? "Public Scheduling Inventory" : "OH Provider Focus";
   const description = isPublicScheduling
     ? "Real public Epic OpenScheduling inventory for AdventHealth and Orlando Health: specialties, providers, departments, reason-for-visit counts, and provider-department pairs. Slot dates are not requested in this pass."
-    : "Saved Orlando Health physician-finder provider and location inventory. This is not the 13-day appointment comparison; use Appointment Access for current slot timing.";
+    : "Saved Orlando Health physician-finder provider and location inventory. This is not the expanded appointment comparison; use Appointment Access for current slot timing.";
   const sourceSystems = new Set([
     ...summary.map((row) => row.system || row.competitor).filter(Boolean),
     ...displayRecords.map((record) => record.system || record.competitor).filter(Boolean)
@@ -4133,14 +4752,24 @@ function renderPublicAccess(publicAccessData) {
     ?? publicAccessData?.orlandoMasterRecords
     ?? publicAccessData?.integratedRecords
     ?? [];
+  const expandedMasterRecords = publicAccessData?.expandedMasterRecords ?? integratedRecords;
   const dashboardScope = publicAccessData?.dashboardScope ?? "all loaded public records";
   const masterFile = publicAccessData?.orlandoMasterFile ?? "output/orlando-master-provider-access.csv";
+  const expandedMasterFile = publicAccessData?.expandedMasterFile ?? "output/orlando-master-provider-access-expanded.csv";
+  const comparisonHorizonDays = publicAccessData?.comparisonHorizonDays ?? EXPANDED_COMPARISON_DAYS;
+  const ohExpandedSummaryRows = publicAccessData?.ohExpandedScheduleSummaryRows ?? [];
+  const ohExpandedActiveRows = ohExpandedSummaryRows.filter((row) => Number(row.slotCount) > 0);
+  const isFloridaScope = String(dashboardScope).toLowerCase().includes("florida");
+  const ohSummaryScope = isFloridaScope ? "all captured Florida ZIPs" : "Orlando-market ZIP prefixes";
   const actualSlots = slots.filter((row) => row.dateString && row.timeString);
-  const appointmentComparisonSlots = publicAccessData?.dashboardComparisonSlots ?? actualSlots.filter(isFairComparisonRecord);
-  const comparisonSlotRuns = publicAccessData?.dashboardComparisonSlotRuns
+  const appointmentComparisonSlots = publicAccessData?.expandedComparisonRecords
+    ?? publicAccessData?.dashboardComparisonSlots
+    ?? actualSlots.filter(isFairComparisonRecord);
+  const comparisonSlotRuns = publicAccessData?.dashboardExpandedComparisonSlotRuns
+    ?? publicAccessData?.dashboardComparisonSlotRuns
     ?? slotRuns.filter((row) => row.system === "AdventHealth" || row.system === "Orlando Health");
-  const adventSlots = appointmentComparisonSlots.filter((row) => row.system === "AdventHealth");
-  const orlandoSlots = appointmentComparisonSlots.filter((row) => row.system === "Orlando Health");
+  const adventSlots = appointmentComparisonSlots.filter((row) => normalizedPublicSystem(row) === "AdventHealth");
+  const orlandoSlots = appointmentComparisonSlots.filter((row) => normalizedPublicSystem(row) === "Orlando Health");
   const fmcSlots = integratedRecords.filter((row) => row.displaySystem === "Florida Medical Clinic Orlando Health" && truthy(row.hasActualAppointmentTime));
   const hcaCalendarRows = hcaRecords.filter((row) => truthy(row.calendarOnWebsite));
   const hcaPhoneOnlyRows = hcaRecords.filter((row) => !truthy(row.calendarOnWebsite));
@@ -4177,23 +4806,60 @@ function renderPublicAccess(publicAccessData) {
     <div class="section-head">
       <div>
         <h2>Source Data Audit</h2>
-        <p>Orlando-market provider-access file. Appointment metrics compare AH and Orlando Health using only real dated online appointment times found in the same 13-day window. HCA is shown as specialty and location presence until real public appointment times are available.</p>
+        <p>Current statewide provider-access files. The timestamped current master combines fresh AH public slots, expanded OH MyChart public slots, and HCA provider/location booking-signal inventory.</p>
       </div>
-      <span class="data-pill">${publicAccessData ? "Orlando feed loaded" : "No review data loaded"}</span>
+      <span class="data-pill">${publicAccessData ? "Current master loaded" : "No review data loaded"}</span>
     </div>
     <div class="access-note">
       <strong>HCA appointment-time note</strong>
-      HCA Florida does not have public appointment times available in this dataset. The dashboard is filtered to ${escapeHtml(dashboardScope)} and fed from ${escapeHtml(masterFile)} so AH is compared with Orlando Health public slots only inside the ${FAIR_COMPARISON_DAYS}-day horizon; HCA rows show phone numbers plus whether the public site exposes a calendar or external online-scheduling path.
+      HCA Florida does not have public appointment times available in this dataset. The dashboard is filtered to ${escapeHtml(dashboardScope)} and uses ${escapeHtml(expandedMasterFile)} for current appointment and map views, with ${escapeHtml(masterFile)} preserved as the older Orlando base master. HCA rows show phone numbers plus whether the public site exposes a calendar or external online-scheduling path.
     </div>
     <div class="market-metrics" aria-label="Public access metrics">
-      <div class="metric"><span>Unified Rows</span><strong>${escapeHtml(integratedRecords.length || actualSlots.length + hcaRecords.length)}</strong></div>
-      <div class="metric"><span>AH/OH Slot Rows</span><strong>${escapeHtml(appointmentComparisonSlots.length)}</strong></div>
-      <div class="metric"><span>AH Slot Providers</span><strong>${escapeHtml(unique(adventSlots.map((row) => row.providerPublicId)).length)}</strong></div>
-      <div class="metric"><span>OH Slot Providers</span><strong>${escapeHtml(unique(orlandoSlots.map((row) => row.providerPublicId)).length)}</strong></div>
+      <div class="metric"><span>Older Orlando Base Rows</span><strong>${escapeHtml(integratedRecords.length || actualSlots.length + hcaRecords.length)}</strong></div>
+      <div class="metric"><span>Current Florida Master Rows</span><strong>${escapeHtml(expandedMasterRecords.length)}</strong></div>
+      <div class="metric"><span>AH/OH Current Slot Rows</span><strong>${escapeHtml(appointmentComparisonSlots.length)}</strong><small>up to ${escapeHtml(comparisonHorizonDays)} days where captured</small></div>
+      <div class="metric"><span>AH Slot Providers</span><strong>${escapeHtml(unique(adventSlots.map(providerKey)).length)}</strong></div>
+      <div class="metric"><span>OH Slot Providers</span><strong>${escapeHtml(unique(orlandoSlots.map(providerKey)).length)}</strong></div>
       <div class="metric"><span>FMC/OH Slot Rows</span><strong>${escapeHtml(fmcSlots.length)}</strong></div>
       <div class="metric"><span>HCA Providers</span><strong>${escapeHtml(hcaProviderCount)}</strong></div>
       <div class="metric"><span>HCA Phone Only</span><strong>${escapeHtml(hcaPhoneOnlyProviderCount)}</strong></div>
     </div>
+    <article class="analysis-panel">
+      <div class="panel-head">
+        <h2>OH Expanded MyChart Schedule Horizon</h2>
+        <span class="result-count">${escapeHtml(ohExpandedActiveRows.length)} specialties with slots</span>
+      </div>
+      <div class="access-note">
+        <strong>How to read this</strong>
+        This is OH-only public MyChart schedule depth from the new scrape folders, filtered to ${escapeHtml(ohSummaryScope)}. It helps show how far OH schedules are visible online; it is not an AH gap by itself unless AH is compared over the same horizon.
+      </div>
+      <div class="table-wrap">
+        <table class="compact-table">
+          <thead>
+            <tr>
+              <th>Specialty</th>
+              <th>Status</th>
+              <th>Slots</th>
+              <th>Providers</th>
+              <th>Locations</th>
+              <th>Earliest</th>
+              <th>Max Days Out</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ohExpandedSummaryRows.map((row) => `<tr>
+              <td><strong>${escapeHtml(row.specialty)}</strong></td>
+              <td>${escapeHtml(row.status)}<div class="muted">${escapeHtml(row.dashboardUse)}</div></td>
+              <td>${escapeHtml(formatNumber(row.slotCount))}</td>
+              <td>${escapeHtml(formatNumber(row.providerCount))}</td>
+              <td>${escapeHtml(formatNumber(row.locationCount))}</td>
+              <td>${escapeHtml([row.earliestDate, row.earliestTime].filter(Boolean).join(" ") || "n/a")}</td>
+              <td><strong>${escapeHtml(row.maxDaysAhead || "n/a")}</strong></td>
+            </tr>`).join("") || `<tr><td colspan="7">No OH expanded schedule summary loaded.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </article>
     <article class="analysis-panel">
       <div class="panel-head">
         <h2>Unified Dashboard Feed</h2>
@@ -4379,6 +5045,18 @@ function comparePublicSlots(left, right) {
     || String(left.providerName).localeCompare(String(right.providerName));
 }
 
+function normalizedPublicSystem(row) {
+  const system = String(row.displaySystem || row.sourceSystem || row.system || "");
+  if (system.includes("Orlando Health") || system === "FHV") {
+    return "Orlando Health";
+  }
+  return system;
+}
+
+function providerKey(row) {
+  return row.providerPublicId || row.providerIdentifier || row.providerNpi || row.providerName;
+}
+
 function compareIntegratedAccessRows(left, right) {
   const leftHasTime = truthy(left.hasActualAppointmentTime);
   const rightHasTime = truthy(right.hasActualAppointmentTime);
@@ -4450,8 +5128,8 @@ function getDataStatus(records, publicAccessData) {
     ?? [];
   if (integratedRecords.length > 0) {
     return {
-      label: "Real Orlando access data",
-      footer: `Data status: appointment metrics compare AH and Orlando Health real dated online appointment times found in the same 13-day window. HCA appears as specialty and location presence, not appointment availability, until real public appointment times are available.`
+      label: "Current Florida access data",
+      footer: `Data status: appointment metrics compare AH and the Orlando Health network using real dated online appointment times from the current master. HCA appears as provider/location and booking-signal footprint, not appointment availability, until real public appointment times are available.`
     };
   }
 

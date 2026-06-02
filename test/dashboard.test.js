@@ -37,9 +37,10 @@ test("renderDashboard includes interactive controls and demo data label", () => 
 
   assert.match(html, /Demo fixture data/);
   assert.match(html, /HCA does not have public appointment times available/);
-  assert.match(html, /Competitor Footprint Summary/);
-  assert.match(html, /Current View/);
-  assert.match(html, /data-page-tab="executive"/);
+  assert.doesNotMatch(html, /Competitor Footprint Summary/);
+  assert.doesNotMatch(html, /Current View/);
+  assert.doesNotMatch(html, /data-page-tab="executive"/);
+  assert.doesNotMatch(html, /data-page-tab="public"/);
   assert.match(html, /data-page-tab="market"/);
   assert.match(html, /data-page-tab="live"/);
   assert.match(html, /data-page-tab="access"/);
@@ -86,30 +87,44 @@ test("renderDashboard includes market coverage controls when analysis is provide
     }
   );
 
-  assert.match(html, /Market Coverage Intelligence/);
+  assert.match(html, /Florida Access Footprint/);
   assert.match(html, /Total Online Appointments Found/);
   assert.match(html, /Online Appointment Advantage/);
+  assert.match(html, /Daily Appointment Calendar/);
+  assert.match(html, /id="calendar-date"/);
+  assert.match(html, /id="calendar-specialty"/);
+  assert.match(html, /Specialty Availability Calendar/);
+  assert.match(html, /id="specialty-calendar-month"/);
+  assert.match(html, /id="specialty-calendar-grid"/);
+  assert.match(html, /renderSpecialtyAvailabilityCalendar\(\);/);
+  assert.match(html, /replace\(\/\[\(\]\[\^\)\]\*\[\)\]\/g, ""\)/);
+  assert.ok(html.indexOf("els.pageTabs.forEach") < html.indexOf("initializeRegionControls();"));
   assert.match(html, /data-conclusion/);
-  assert.match(html, /Orlando market competitor map/);
-  assert.match(html, /id="market-search"/);
+  assert.match(html, /Florida access schematic map/);
+  assert.match(html, /Captured ZIPs In This Lens/);
+  assert.match(html, /id="region-zip-count"/);
+  assert.doesNotMatch(html, /zipsForRegion\(state\.marketRegion\)\.slice\(0, 28\)/);
+  assert.doesNotMatch(html, /id="market-search"/);
   assert.match(html, /id="market-region"/);
   assert.match(html, /id="market-zip"/);
-  assert.match(html, /id="priority-chart"/);
-  assert.match(html, /id="competitor-chart"/);
-  assert.match(html, /id="clear-market-filters"/);
-  assert.match(html, /data-region="north_orlando"/);
-  assert.match(html, /data-region="orlando_core"/);
-  assert.match(html, /data-region="west_south"/);
-  assert.match(html, /Seminole \/ North Orlando \[327\]/);
-  assert.match(html, /Orlando Core \[328\]/);
-  assert.match(html, /West and South Orlando \[347\]/);
-  assert.match(html, /Competitor Services Without AH Found/);
-  assert.match(html, /Services Where AH And Competitors Both Appear/);
-  assert.match(html, /Shared Service Lines/);
-  assert.match(html, /Service Lines With Most Competitor-Only Matches/);
-  assert.match(html, /High is 34\+/);
-  assert.match(html, /state\.selectedOpportunityKey === button\.dataset\.opportunityKey/);
-  assert.match(html, /ZIP Hotspots/);
+  assert.doesNotMatch(html, /id="priority-chart"/);
+  assert.doesNotMatch(html, /id="competitor-chart"/);
+  assert.doesNotMatch(html, /id="clear-market-filters"/);
+  assert.match(html, /data-region="north_florida"/);
+  assert.match(html, /data-region="central_florida"/);
+  assert.match(html, /data-region="tampa_bay"/);
+  assert.match(html, /data-map-mode="appointment"/);
+  assert.match(html, /data-map-mode="footprint"/);
+  assert.match(html, /data-map-mode="hca"/);
+  assert.match(html, /North Florida/);
+  assert.match(html, /Central Florida \/ Orlando/);
+  assert.match(html, /Tampa Bay \/ West Central/);
+  assert.doesNotMatch(html, /Reference ZIP x Specialty Footprint Heatmap/);
+  assert.doesNotMatch(html, /Reference Competitor Services Without AH Found/);
+  assert.doesNotMatch(html, /Services Where AH And Competitors Both Appear/);
+  assert.doesNotMatch(html, /Shared Service Lines/);
+  assert.doesNotMatch(html, /Service Lines With Most Competitor-Only Matches/);
+  assert.doesNotMatch(html, /ZIP Hotspots/);
 });
 
 test("renderDashboard limits appointment comparisons to AH and Orlando Health", () => {
@@ -120,11 +135,11 @@ test("renderDashboard limits appointment comparisons to AH and Orlando Health", 
     null,
     null,
     {
-      dashboardScope: "Orlando market ZIP prefixes 327/328/347",
+      dashboardScope: "Florida statewide current master",
       orlandoMasterFile: "output/orlando-master-provider-access.csv",
-      dashboardSlots: [
+      expandedComparisonRecords: [
         {
-          system: "AdventHealth",
+          displaySystem: "AdventHealth",
           providerName: "Ada AH",
           specialty: "Primary Care",
           flowId: "adventhealth-primary-care-new-patient",
@@ -138,7 +153,7 @@ test("renderDashboard limits appointment comparisons to AH and Orlando Health", 
           timeZone: "EDT"
         },
         {
-          system: "Orlando Health",
+          displaySystem: "Orlando Health",
           providerName: "Owen OH",
           specialty: "Primary Care",
           flowId: "orlando-health-primary-care-new-patient",
@@ -150,20 +165,16 @@ test("renderDashboard limits appointment comparisons to AH and Orlando Health", 
           dateString: "2026-06-02",
           timeString: "10:00 AM",
           timeZone: "EDT"
-        },
+        }
+      ],
+      mapFootprintRecords: [
         {
-          system: "HCA Florida",
+          displaySystem: "HCA Florida",
           providerName: "Hank HCA",
           specialty: "Primary Care",
-          flowId: "hca-florida-orlando-new-patient-online-booking-a-z",
-          locationName: "HCA Clinic",
-          city: "Lake Mary",
-          state: "FL",
           zip: "32746",
-          daysAhead: "3",
-          dateString: "2026-06-03",
-          timeString: "11:00 AM",
-          timeZone: "EDT"
+          rowCount: 1,
+          dataRole: "booking_signal"
         }
       ],
       dashboardSlotRuns: [
@@ -175,9 +186,10 @@ test("renderDashboard limits appointment comparisons to AH and Orlando Health", 
     }
   );
 
-  assert.match(html, /HCA appointment-time note/);
-  assert.match(html, /AH\/OH Slot Rows<\/span><strong>2<\/strong>/);
-  assert.match(html, /AH \/ Orlando Appointment Capture Outcomes/);
-  assert.match(html, /<span class="result-count">2 flows<\/span>/);
-  assert.match(html, /AH vs Orlando Health Appointment Times/);
+  assert.doesNotMatch(html, /Source Data Audit/);
+  assert.doesNotMatch(html, /HCA appointment-time note/);
+  assert.match(html, /appointment comparisons use AdventHealth and Orlando Health only/);
+  assert.match(html, /AH vs OH Public Slot Supply by Specialty/);
+  assert.match(html, /"fairComparisonRecords":\[\{"displaySystem":"AdventHealth"/);
+  assert.doesNotMatch(html, /"fairComparisonRecords":\[[^\]]*"HCA Florida"/);
 });

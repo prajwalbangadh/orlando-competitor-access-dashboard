@@ -1,6 +1,8 @@
 export const FAIR_COMPARISON_DAYS = 13;
+export const EXPANDED_COMPARISON_DAYS = 100;
 
 export const ORLANDO_FAIR_COMPARISON_FILE = "output/orlando-ah-oh-13-day-appointment-comparison.csv";
+export const ORLANDO_EXPANDED_COMPARISON_FILE = "output/orlando-ah-oh-expanded-100-day-appointment-comparison.csv";
 export const ORLANDO_SPECIALTY_11_QUARANTINE_FILE = "output/orlando-specialty-11-quarantine.csv";
 export const ORLANDO_HCA_BOOKING_SIGNAL_FILE = "output/orlando-hca-booking-signal-only.csv";
 export const ORLANDO_PROVIDER_ACCESS_QA_FILE = "output/orlando-provider-access-qa-summary.csv";
@@ -30,8 +32,16 @@ export function buildProviderAccessDerivedOutputs(records) {
 }
 
 export function isFairComparisonRecord(row) {
+  return isComparisonRecordWithinDays(row, FAIR_COMPARISON_DAYS);
+}
+
+export function isExpandedComparisonRecord(row) {
+  return isComparisonRecordWithinDays(row, EXPANDED_COMPARISON_DAYS);
+}
+
+export function isComparisonRecordWithinDays(row, dayLimit) {
   return hasActualAppointmentTime(row)
-    && daysAheadNumber(row) <= FAIR_COMPARISON_DAYS
+    && daysAheadNumber(row) <= dayLimit
     && !isSpecialty11Record(row)
     && isAdventHealthOrOrlandoHealth(row);
 }
@@ -242,7 +252,10 @@ function markdownTable(headers, rows) {
 
 function isAdventHealthOrOrlandoHealth(row) {
   const system = systemName(row);
-  return system === "AdventHealth" || system === "Orlando Health";
+  return system === "AdventHealth"
+    || system === "Orlando Health"
+    || system === "Florida Medical Clinic Orlando Health"
+    || system === "FHV";
 }
 
 function isHcaRecord(row) {

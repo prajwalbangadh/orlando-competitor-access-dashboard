@@ -1,14 +1,14 @@
 # Orlando Competitor Access Dashboard
 
-Static dashboard for reviewing public Orlando-market provider-access signals across AdventHealth, Orlando Health, and HCA Florida.
+Static dashboard for reviewing public Florida provider-access signals across AdventHealth, Orlando Health, and HCA Florida.
 
 ## What It Does
 
 - Shows a static executive dashboard at `docs/index.html` for GitHub Pages hosting.
-- Compares AdventHealth and Orlando Health real public appointment slots in the same 13-day window.
+- Compares AdventHealth and the Orlando Health network using real public appointment slots from the current timestamped master, capped at 100 days where captured.
 - Keeps HCA Florida separate as provider/location/specialty presence unless real public appointment times are captured.
-- Shows competitor footprint rows by ZIP and specialty as a validation queue, not proof that AH lacks a service.
-- Includes a data-audit page so the visible dashboard numbers can be traced back to generated outputs.
+- Shows current provider footprint by Florida region, ZIP, specialty, and network.
+- Keeps source/audit files in `output/`, but removes the old reference queue and audit page from the public-facing dashboard.
 
 The published site is static HTML/CSS/JS with embedded public-data summaries. No server, database, or API is required for hosting.
 
@@ -24,6 +24,9 @@ Outputs:
 - `output/availability-summary.json`
 - `output/availability-summary.csv`
 - `output/dashboard.html`
+- `output/orlando-master-provider-access-expanded.csv`
+- `output/orlando-ah-oh-expanded-100-day-appointment-comparison.csv`
+- `output/orlando-oh-expanded-public-schedule-summary.csv`
 - `output/orlando-ah-oh-13-day-appointment-comparison.csv`
 - `output/orlando-specialty-11-quarantine.csv`
 - `output/orlando-hca-booking-signal-only.csv`
@@ -45,45 +48,30 @@ docs/index.html
 The dashboard includes a stylized Florida map for regional comparison:
 
 - Hover a colored region to see its competitor set and active ZIPs.
-- Click a region to filter AH gap opportunities.
+- Click a region to filter current appointment or footprint rows.
 - Use the region and ZIP dropdowns for precise filtering.
-- Use the competitor dropdown to isolate Orlando Health, HCA, or overlap rows.
-
-## Executive Workflow
-
-The first section is built for C-suite review:
-
-- High-priority gap cards summarize exposure at a glance.
-- Priority, competitor, specialty, and ZIP bar charts act as cross-filters.
-- Selecting one chart bar updates the map, metrics, opportunity list, risk tables, and side signal panel.
-- The sticky Executive Signal rail keeps the current lens, visible AH gaps, top exposure, and next drilldown in view.
+- Use the map lens buttons to switch between AH/OH appointments, total footprint, HCA signal, and shared coverage.
 
 ## Page Layout
 
 The dashboard uses top page buttons instead of one long scroll:
 
-- `Executive` for C-suite signal and cross-filtering.
-- `Market & Gaps` for the map, region/ZIP filters, and AH gap detail.
-- `Appointment Access` for third-next appointment comparisons and provider drilldowns.
+- `Competitor Footprint` for current statewide map, current slot-supply cards, captured ZIPs, and network specialty coverage.
+- `Appointment Access` for AH/OH appointment supply, date calendars, specialty calendars, and provider drilldowns.
+- `OH Focus` for Orlando Health provider/location inventory context.
 
 ## Data Status
 
 The dashboard uses public provider-access data and generated analysis files. Current key readouts include:
 
-- AH/OH 13-day appointment comparison rows: 4,175
-- AdventHealth public slot rows: 1,448
-- Orlando Health public slot rows: 2,727
-- Specialties with AH or OH slots: 22
-- Head-to-head AH/OH specialties: 1, Cardiology
-- Orlando-market competitor-only footprint rows: 160
+- Current Florida master rows: 52,826
+- AH/OH current appointment comparison rows: 52,560
+- AdventHealth public slot rows: 33,815
+- Orlando Health network public slot rows: 18,745
+- HCA booking-signal/provider inventory rows: 266
+- Current map footprint rows: 505
 - HCA rows are provider/location/specialty signals only unless real public appointment times are available.
-
-The market-coverage layer is imported from the provided `analysis.zip` reference package:
-
-- `reference/analysis-zip/analysis/tables/zip_specialty_enriched.csv`
-- `reference/analysis-zip/analysis/tables/specialty_summary.csv`
-- `reference/analysis-zip/analysis/tables/zip_summary.csv`
-- `reference/analysis-zip/analysis/tables/ah_gap_competitor_present.csv`
+- Older reference analysis outputs are preserved on disk for audit continuity but are not embedded in the current public dashboard payload.
 
 Large raw scrape outputs are intentionally not committed to the public hosting repo. The generated static dashboard is committed at `docs/index.html`.
 
@@ -91,7 +79,8 @@ Large raw scrape outputs are intentionally not committed to the public hosting r
 
 The Orlando master provider-access workflow writes derived review files for fair appointment comparison:
 
-- The primary comparison file includes only AdventHealth and Orlando Health rows with actual appointment times, `daysAhead <= 13`, and `specialty != 11`.
+- The expanded comparison file includes only AdventHealth and the Orlando Health network rows with actual appointment times, `daysAhead <= 100`, and `specialty != 11`.
+- The base 13-day comparison file remains available because it came from the prior OH scrape horizon.
 - Rows where `specialty = 11` are quarantined as bad/unknown specialty values until verified.
 - HCA rows stay separate as booking-signal/provider-calendar inventory unless real slot date/time fields are captured and approved for comparison.
 - HCA specialties from `https://www.hcafloridaphysicians.com/specialties` feed the network specialty coverage master as catalog presence, not appointment availability.
