@@ -2148,6 +2148,9 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       missing_baseline: "Missing baseline"
     };
 
+    let appointmentAccessRowsCache = null;
+    let allAppointmentSlotsCache = null;
+
     const els = {
       dataStatus: document.getElementById("data-status-pill"),
       pageTabs: document.querySelectorAll("[data-page-tab]"),
@@ -2438,6 +2441,17 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
 
     function render() {
       renderPageVisibility();
+      if (state.activePage === "access") {
+        renderAccessPage();
+        return;
+      }
+      if (state.activePage === "market") {
+        renderRegionMap();
+        renderMarketIntelligence();
+      }
+    }
+
+    function renderAccessPage() {
       const rows = filteredRows();
       if (!rows.some((row) => row.specialty === state.selectedSpecialty)) {
         state.selectedSpecialty = rows[0]?.specialty ?? appointmentAccessRows()[0]?.specialty ?? "";
@@ -2448,9 +2462,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       renderAppointmentCalendar();
       renderSpecialtyAvailabilityCalendar();
       renderTable(rows);
-      renderDetails();
-      renderRegionMap();
-      renderMarketIntelligence();
+      renderDetails(rows);
     }
 
     function renderPageVisibility() {
@@ -2479,14 +2491,18 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
     }
 
     function appointmentAccessRows() {
+      if (appointmentAccessRowsCache) {
+        return appointmentAccessRowsCache;
+      }
       const slotRows = payload.publicAccessData?.fairComparisonRecords
         || payload.publicAccessData?.dashboardComparisonSlots
         || [];
       if (slotRows.length) {
-        return buildSlotSpecialtyRows(slotRows);
+        appointmentAccessRowsCache = buildSlotSpecialtyRows(slotRows);
+        return appointmentAccessRowsCache;
       }
 
-      return (payload.summary || []).map((row) => ({
+      appointmentAccessRowsCache = (payload.summary || []).map((row) => ({
         specialty: row.specialty,
         market: row.market || "Orlando",
         competitor: row.competitor || "Orlando Health",
@@ -2514,6 +2530,7 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
           providersFor(row.specialty).map((provider) => [provider.providerName, provider.locationName, provider.address].join(" ")).join(" ")
         ].join(" ")
       }));
+      return appointmentAccessRowsCache;
     }
 
     function buildSlotSpecialtyRows(slotRows) {
@@ -2714,11 +2731,15 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
     }
 
     function allAppointmentSlots() {
+      if (allAppointmentSlotsCache) {
+        return allAppointmentSlotsCache;
+      }
       const rows = appointmentAccessRows();
-      return rows.flatMap((row) => [
+      allAppointmentSlotsCache = rows.flatMap((row) => [
         ...row.ah_slots.map((slot) => ({ ...slot, systemLabel: "AdventHealth", specialtyGroup: row.specialty })),
         ...row.oh_slots.map((slot) => ({ ...slot, systemLabel: "Orlando Health", specialtyGroup: row.specialty }))
       ]).filter((slot) => slotDateKey(slot));
+      return allAppointmentSlotsCache;
     }
 
     function renderAppointmentCalendar() {
@@ -2986,8 +3007,8 @@ export function renderDashboard(summary, records, generatedAt = new Date().toISO
       });
     }
 
-    function renderDetails() {
-      const row = appointmentAccessRows().find((item) => item.specialty === state.selectedSpecialty);
+    function renderDetails(rows = appointmentAccessRows()) {
+      const row = rows.find((item) => item.specialty === state.selectedSpecialty);
       if (!row) {
         els.detailTitle.textContent = "Details";
         els.detailStatus.innerHTML = "";
